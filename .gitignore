@@ -1,0 +1,12 @@
+# Base do case: nunca versionar (briefing proíbe republicar)
+data/
+*.zip
+# Saídas geradas: só o que é entregável entra no git
+outputs/*
+!outputs/predicoes_treino.csv
+# Ambiente
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
