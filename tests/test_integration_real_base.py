@@ -11,7 +11,7 @@ import pytest
 
 from receipt_agent import pipeline
 from receipt_agent.config import Paths
-from receipt_agent.models import Flag
+from receipt_agent.models import Action, Flag, Reason
 
 BASE = Path(__file__).resolve().parents[1] / "data" / "base_candidato"
 pytestmark = pytest.mark.skipif(not (BASE / "centros_de_custo.xlsx").exists(), reason="base do case ausente")
@@ -57,3 +57,34 @@ def test_training_protocol_and_file_match_the_chosen_copy(stage):
     misses = [r["id_pedido"] for r in single
               if r["protocolo"] not in stage.payments or stage.payments[r["protocolo"]].chosen.source.file != r["arquivo"]]
     assert misses == []
+
+
+# Training answers the clean base cannot reproduce (build "leitura do pedido, matcher..."): the list of
+# protocols of a pedir_informacao misses one item because the record is not in the base (the protocol
+# appears only inside barcodes of other records) or has no readable date (PAG-2026-055161, Excel, empty).
+DATA_LIMITED = {"PED-0622", "PED-4179", "PED-6136", "PED-6330"}
+
+
+def _columns(d):
+    if d.action == Action.SEND or d.reason in (Reason.ESCALATE_AREA, Reason.ESCALATE_PAYROLL):
+        return d.payment.protocol, d.payment.chosen.source.file
+    if d.reason == Reason.ASK_MULTIPLE:
+        ps = list(d.candidates)
+        return " | ".join(ps[:6]) + (" | ..." if len(ps) > 6 else ""), ""
+    return "", ""
+
+
+def test_engine_on_the_training_set(stage):
+    """Regression for the engine only; the delivery gate (on the written files) is the harness's."""
+    result = pipeline.decide_all(stage)
+    assert result.demoted == 0
+    by_id = {d.request_id: d for d in result.decisions}
+    key = list(csv.DictReader(open(BASE / "treino" / "respostas_treino.csv", encoding="utf-8")))
+    action_ok = [k for k in key if by_id[k["id_pedido"]].action.value == k["acao"]]
+    grave = [k["id_pedido"] for k in key if by_id[k["id_pedido"]].action == Action.SEND
+             and (k["acao"] != "enviar" or _columns(by_id[k["id_pedido"]])[0] != k["protocolo"])]
+    incomplete = {k["id_pedido"] for k in action_ok
+                  if _columns(by_id[k["id_pedido"]]) != (k["protocolo"], k["arquivo"])}
+    assert grave == []
+    assert len(action_ok) == 200
+    assert incomplete == DATA_LIMITED

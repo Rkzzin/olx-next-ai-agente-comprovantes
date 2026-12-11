@@ -15,12 +15,18 @@
                   outputs/fila_revisao.csv, outputs/run_summary.json
 10. evaluate      evaluation.gate.evaluate (prints; `run` does not fail on the gate, `evaluate` does)
 
-Steps 1-6 live in `prepare` (build "higienização"); steps 7-10 come with the agent builds.
+Steps 1-6 live in `prepare` (build "higienização"), steps 7-8 in `decide_all` (build "leitura do pedido,
+matcher, motor de regras e segunda trava"); text, writing and evaluate come with the next builds.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from receipt_agent.agent.extract import extract_fields
+from receipt_agent.agent.index import PaymentIndex
+from receipt_agent.agent.matcher import find_candidates
+from receipt_agent.agent.policy import decide
+from receipt_agent.agent.second_lock import recheck
 from receipt_agent.cleaning import requests as clean_requests
 from receipt_agent.cleaning.clean_base import write_clean_base
 from receipt_agent.cleaning.payments import group_payments
@@ -87,8 +93,21 @@ def prepare(paths: Paths) -> CleanStage:
                       log=log, totals=totals)
 
 
+def decide_all(stage: CleanStage) -> RunResult:
+    """Steps 7-8 without the text: index, then per request extract -> candidates -> policy -> second lock.
+    The lock sees only the decision here (row=None); the text check joins when wording/output exist.
+    The LLM fallback comes with the build "Resposta, predicoes.csv, fila de revisão e reserva claude -p"."""
+    index = PaymentIndex(stage.payments)
+    decisions = []
+    for request in stage.requests:
+        fields = extract_fields(request, stage.registry)
+        decision = decide(request, fields, find_candidates(fields, index), stage.registry)
+        decisions.append(recheck(decision, None, request, index, stage.registry))
+    return RunResult(decisions=tuple(decisions), demoted=sum(d.demoted for d in decisions), llm_calls=0)
+
+
 def run(paths: Paths, llm_fallback: bool = False) -> RunResult:
     """Execute steps 1-9 and return the decisions. Pure orchestration: no rule lives here."""
-    prepare(paths)
-    raise NotImplementedError("etapas 7 a 9 (agente) entram no build \"Leitura do pedido, matcher, motor de "
-                              "regras e segunda trava\"")
+    decide_all(prepare(paths))
+    raise NotImplementedError("etapa 9 (texto e escrita do predicoes.csv) entra no build \"Resposta, "
+                              "predicoes.csv, fila de revisão e reserva claude -p\"")

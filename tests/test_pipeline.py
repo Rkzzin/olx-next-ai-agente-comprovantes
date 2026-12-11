@@ -4,6 +4,7 @@ from dataclasses import replace
 
 from receipt_agent import cli, pipeline
 from receipt_agent.config import Paths
+from receipt_agent.models import Action
 
 
 def _paths(base_dir, tmp_path):
@@ -48,3 +49,14 @@ def test_report_is_deterministic(base_dir, tmp_path):
 def test_cli_run_without_base_explains_where_it_goes(tmp_path, capsys):
     assert cli.main(["run", "--base", str(tmp_path / "nada")]) == 1
     assert "README" in capsys.readouterr().err
+
+
+def test_decide_all_gives_one_decision_per_request_and_the_lock_demotes_none(base_dir, tmp_path):
+    stage = pipeline.prepare(_paths(base_dir, tmp_path))
+    result = pipeline.decide_all(stage)
+    assert sorted(d.request_id for d in result.decisions) == sorted(q.request_id for q in stage.requests)
+    assert result.demoted == 0 and result.llm_calls == 0
+    by_id = {d.request_id: d for d in result.decisions}
+    # PED-T004: a Jurídico requester who writes "Sou de Marketing"; January has several Outro Teste payments
+    assert by_id["PED-T004"].action == Action.ASK
+    assert by_id["PED-T004"].requester_area == "Jurídico"

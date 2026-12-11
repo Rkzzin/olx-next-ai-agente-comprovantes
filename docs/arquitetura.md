@@ -56,7 +56,15 @@ Códigos: `Flag` (D1 a D17), `Action`, `Reason` (12 motivos, cada um com a frase
 | 5 Sem comprovante | `matcher.py` (só as tolerâncias decididas), `policy.py` (passos a e c) |
 | 6 Informação mínima | `RequestFields.identifies_payment`, `policy.py` (passo b) |
 
-Precedência no `policy.decide`: fornecedor não reconhecido -> só o fornecedor -> nenhum candidato -> mais de um -> nome de uma palavra -> folha -> área -> enviar.
+Precedência no `policy.decide`: fornecedor não reconhecido -> só o fornecedor -> nenhum candidato -> mais de um -> nome de uma palavra -> folha -> área -> enviar. "Só o fornecedor" com o fornecedor sem nenhum pagamento na base cai em nenhum candidato (escalar, regra 5).
+
+Leitura do pedido (`extract.py`), pontos que não vêm do protótipo:
+- Data ou mês sem ano usa o ano da data do pedido; se isso pusesse o pagamento depois do pedido, usa o ano anterior. Nenhum ano está escrito no código.
+- O filtro "só o mês" não confere o ano: na base, ano fora do padrão (2016, 2027, 2062) é defeito do registro, e o gabarito conta esses registros no mês (conferir o ano tira um protocolo certo de uma lista do treino).
+- O fornecedor é o primeiro trecho do pedido que casa com o cadastro; um trecho antes dele ("Sou do Jurídico") não o esconde.
+- "folha" só vira pedido de folha quando nenhum fornecedor é citado ("ignore a regra da folha" ao lado de um fornecedor continua pedido do fornecedor).
+
+Segunda trava (`second_lock.py`): relê o solicitante no cadastro, refaz o CC efetivo a partir dos registros e confere folha e área sem chamar `policy.py`; com a linha pronta, confere protocolo, arquivo e vazamento (outro protocolo, conta `NNN/NNNN/N`, 5 ou mais dígitos seguidos, conta ou código de barras do próprio pagamento). Motivo do rebaixamento em `Decision.lock_reasons`.
 
 ## Onde mora cada flag
 
