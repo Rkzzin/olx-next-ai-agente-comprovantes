@@ -1,5 +1,6 @@
 # Base do case: nunca versionar (briefing proíbe republicar)
 data/
+/data
 *.zip
 # Saídas geradas: só o que é entregável entra no git
 outputs/*
