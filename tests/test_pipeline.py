@@ -1,10 +1,16 @@
-"""Steps 1-6 end to end on the synthetic base: clean base recreated, report written without base values."""
+"""Steps 1-9 end to end on the synthetic base: clean base recreated, report written without base values,
+predicoes split by the training ids, review queue and run summary, the second lock rebuilding a leaking
+row as escalar, and the LLM fallback (fake runner) changing only what the parser missed."""
 import csv
+import datetime as dt
+import json
 from dataclasses import replace
 
 from receipt_agent import cli, pipeline
 from receipt_agent.config import Paths
-from receipt_agent.models import Action
+from receipt_agent.agent import output
+from receipt_agent.agent.llm_fallback import FallbackResult
+from receipt_agent.models import Action, Reason, Request
 
 
 def _paths(base_dir, tmp_path):
@@ -60,3 +66,81 @@ def test_decide_all_gives_one_decision_per_request_and_the_lock_demotes_none(bas
     # PED-T004: a Jurídico requester who writes "Sou de Marketing"; January has several Outro Teste payments
     assert by_id["PED-T004"].action == Action.ASK
     assert by_id["PED-T004"].requester_area == "Jurídico"
+
+def _with_requests(stage, *texts):
+    """The synthetic base has no SEND: add requests from Ana (Marketing) about the payment
+    PAG-2026-930003 (Fornecedor Teste Ltda, 16/01/2026, R$ 2.000,00, CC-TST-01 of Marketing, TXT)."""
+    ana = next(r for r in stage.registry.requesters if r.area == "Marketing")
+    extra = tuple(Request(f"PED-T9{i:02d}", "csv", ana, text, dt.date(2026, 11, 20)) for i, text in enumerate(texts))
+    return replace(stage, requests=stage.requests + extra)
+
+
+def test_run_writes_predictions_training_queue_and_summary(base_dir, tmp_path):
+    (base_dir / "treino").mkdir()
+    (base_dir / "treino" / "respostas_treino.csv").write_text(
+        "id_pedido,acao,protocolo,arquivo,motivo\r\nPED-T001,escalar,,,x\r\n", encoding="utf-8")
+    paths = _paths(base_dir, tmp_path)
+    result = pipeline.run(paths)
+
+    def ids(path):
+        return [r["id_pedido"] for r in csv.DictReader(open(path, encoding="utf-8", newline=""))]
+
+    assert ids(paths.predictions) == ["PED-T002", "PED-T003", "PED-T004", "PED-T005"]
+    assert ids(paths.training_predictions) == ["PED-T001"]
+    assert paths.predictions.parent == tmp_path / "outputs" and paths.review_queue.exists()
+    summary = json.loads(paths.run_summary.read_text(encoding="utf-8"))
+    assert summary["pedidos"] == 5 and summary["linhas_predicoes"] == 4 and summary["linhas_predicoes_treino"] == 1
+    assert summary["rebaixados_segunda_trava"] == 0 and summary["reserva_llm"] == {"ligada": False}
+    assert sum(summary["por_acao"].values()) == 5 == len(result.rows)
+
+
+def test_cli_run_returns_0_and_writes_the_predictions(base_dir, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # default outputs/ is relative to the working directory
+    assert cli.main(["run", "--base", str(base_dir)]) == 0
+    assert (tmp_path / "outputs" / "predicoes.csv").exists()
+
+
+def test_send_on_the_synthetic_base(base_dir, tmp_path):
+    stage = _with_requests(pipeline.prepare(_paths(base_dir, tmp_path)),
+                           "Podem enviar o comprovante da Fornecedor Teste Ltda de 16/01/2026? Valor 2.000,00.")
+    result = pipeline.decide_all(stage)
+    d, row = result.decisions[-1], result.rows[-1]
+    assert (d.action, row.protocolo) == (Action.SEND, "PAG-2026-930003")
+    assert "R$ 2.000,00" in row.resposta_rascunho and "16/01/2026" in row.resposta_rascunho
+
+
+def test_a_leaking_reply_is_demoted_and_rebuilt_as_escalar(base_dir, tmp_path, monkeypatch):
+    stage = _with_requests(pipeline.prepare(_paths(base_dir, tmp_path)),
+                           "Podem enviar o comprovante da Fornecedor Teste Ltda de 16/01/2026? Valor 2.000,00.")
+    real = output.draft_reply
+    monkeypatch.setattr(output, "draft_reply", lambda d, q: real(d, q) + (
+        " Conta 001/0001/12345-6." if d.action == Action.SEND else ""))
+    result = pipeline.decide_all(stage)
+    d, row = result.decisions[-1], result.rows[-1]
+    assert (d.action, d.reason, d.demoted, result.demoted) == (Action.ESCALATE, Reason.ESCALATE_SECOND_LOCK, True, 1)
+    print("lock_reasons:", d.lock_reasons)
+    assert "conta" in d.lock_reasons
+    assert row.acao == "escalar" and "001/0001" not in row.resposta_rascunho and "financeiro" in row.resposta_rascunho
+
+
+def test_llm_fallback_only_on_what_the_parser_missed(base_dir, tmp_path):
+    stage = _with_requests(pipeline.prepare(_paths(base_dir, tmp_path)),
+                           "Comprovante: Fornecedor Teste Ltda, 16/01/2026, valor 2.000,00.",  # no "da/do": the parser misses it
+                           "Comprovante: Acme Inexistente, 20/01/2026.")
+    seen = []
+
+    def fake(requests):
+        seen.extend(q.request_id for q in requests)
+        return FallbackResult(spans={"PED-T900": "Fornecedor Teste Ltda", "PED-T901": "Acme Inexistente"},
+                              cost_usd=0.002, seconds=1.0, calls=1)
+
+    off = {d.request_id: d for d in pipeline.decide_all(stage).decisions}
+    assert off["PED-T900"].reason == Reason.ESCALATE_UNKNOWN_SUPPLIER
+    result = pipeline.decide_all(stage, llm_fallback=True, fallback=fake)
+    on = {d.request_id: d for d in result.decisions}
+    # only requests without supplier and without payroll go to the LLM (PED-T003 is payroll, T004 is found)
+    assert "PED-T003" not in seen and "PED-T004" not in seen and {"PED-T900", "PED-T901"} <= set(seen)
+    assert on["PED-T900"].action == Action.SEND and on["PED-T901"].reason == Reason.ESCALATE_UNKNOWN_SUPPLIER
+    assert result.llm["decisoes_alteradas"] == ["PED-T900"] and result.llm_calls == 1
+    assert result.llm["trechos_que_casaram_com_o_cadastro"] == 1 and result.llm["custo_usd"] == 0.002
+    assert all(on[k] == off[k] for k in off if k != "PED-T900")

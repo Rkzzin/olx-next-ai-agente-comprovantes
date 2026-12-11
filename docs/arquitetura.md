@@ -88,6 +88,15 @@ Regra das flags: o registro só leva flag quando quem lê a base limpa precisa s
 
 Ver o docstring de `pipeline.py` (10 passos). Ponto de atenção: a segunda trava roda depois do texto (`output.to_row`), porque ela confere também se a resposta vaza conta, código de barras ou outro protocolo. Se rebaixar, a linha é refeita como escalar.
 
+## Texto e saídas
+
+- `justificativa`: a frase do treino de cada `Reason` (`wording.JUSTIFICATION`), com área e CC só no escalar por área, como no treino. Motivos que o treino não mostra (fornecedor fora do cadastro usa a mesma frase de "nenhum comprovante"; segunda trava; nome de uma palavra; escalar por área sem CC) ganham frase no mesmo estilo.
+- `resposta_rascunho`: modelo de texto em código, uma linha, até 5 frases. Enviar cita fornecedor, data, valor (`R$ 12.345,67`, sempre com separador de milhar), forma, conta só com os 4 últimos dígitos (`final 7890`) e o protocolo; boleto sem código de barras. Pedir diz o que falta (data exata, valor ou nome completo) sem listar os outros pagamentos. Escalar avisa que o financeiro vai retornar e não dá nenhum dado do pagamento, porque o solicitante pode não ter permissão. Nada do texto do pedido entra na resposta.
+- `outputs/predicoes.csv` (7.800) e `outputs/predicoes_treino.csv` (200): separados pelos ids de `treino/respostas_treino.csv` (só a coluna id é lida no `run`). UTF-8 sem BOM, vírgula, CRLF, ordenados por id; uma quebra de linha num campo é erro.
+- `outputs/fila_revisao.csv` (fora do git): os enviar com sinal fraco, com pedido, solicitante e área, registro (protocolo, arquivo, fornecedor, favorecido no comprovante, data, valor, forma, conta mascarada), CC, área dona, se o CC é o padrão do fornecedor, os sinais fracos, a justificativa e a resposta.
+- `outputs/run_summary.json` (fora do git): só contagens (por ação, por motivo, rebaixados e motivos, fila, reserva LLM, totais da base).
+- Reserva de extração (`--llm-fallback`, desligada na entrega): só os pedidos sem fornecedor e sem folha vão ao `claude -p` (Haiku, lotes de 50, sem ferramentas, sem MCP, prompt de sistema próprio, texto pelo stdin). O trecho devolvido só vale se estiver literalmente no texto do pedido e passa pelo mesmo `match_supplier`. Lote com falha fica com o resultado do parser (escalar). O `run_summary.json` registra chamadas, trechos, rejeitados, decisões alteradas (contra a decisão só do parser), custo e tempo.
+
 ## Harness independente
 
 `evaluation/` lê os CSVs gravados e a base limpa, sem importar `agent/`. A exceção é `injection.py`, que precisa rodar o motor com as frases injetadas (em memória, nada gravado). A checagem de vazamento existe duas vezes de propósito (`second_lock.leaks` e `rules_check`), escrita separada.

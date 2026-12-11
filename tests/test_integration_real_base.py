@@ -9,7 +9,10 @@ from pathlib import Path
 
 import pytest
 
+import re
+
 from receipt_agent import pipeline
+from receipt_agent.agent.second_lock import leaks
 from receipt_agent.config import Paths
 from receipt_agent.models import Action, Flag, Reason
 
@@ -88,3 +91,13 @@ def test_engine_on_the_training_set(stage):
     assert grave == []
     assert len(action_ok) == 200
     assert incomplete == DATA_LIMITED
+
+def test_text_of_every_row_on_the_real_base(stage):
+    """Every justificativa and resposta_rascunho of the 8.000: no leak, one line, <= 5 sentences, and the
+    second lock (which also reads the text now) demotes none."""
+    result = pipeline.decide_all(stage)
+    assert result.demoted == 0 and len(result.rows) == 8_000
+    for d, row in zip(result.decisions, result.rows):
+        allowed = d.payment.protocol if d.action == Action.SEND else None
+        assert leaks(f"{row.justificativa} {row.resposta_rascunho}", allowed) == [], row.id_pedido
+        assert "\n" not in row.resposta_rascunho and len(re.findall(r"[.?!](?:\s|$)", row.resposta_rascunho)) <= 5

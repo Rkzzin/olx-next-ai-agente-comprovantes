@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -36,12 +37,14 @@ def main(argv: list[str] | None = None) -> int:
         if not (paths.base / "centros_de_custo.xlsx").exists():
             print(f"Base não encontrada em {paths.base}/ (veja o README: onde colocar a base).", file=sys.stderr)
             return 1
-        try:
-            pipeline.run(paths, llm_fallback=args.llm_fallback)
-        except NotImplementedError as exc:
-            print(f"Base limpa em {paths.clean_base}/ e relatório em {paths.quality_report} gerados. "
-                  f"Ainda não construído: {exc}", file=sys.stderr)
-            return EXIT_NOT_BUILT
+        result = pipeline.run(paths, llm_fallback=args.llm_fallback)
+        actions = Counter(d.action.value for d in result.decisions)
+        print(f"{len(result.decisions)} pedidos: " + ", ".join(f"{a} {n}" for a, n in sorted(actions.items())))
+        print(f"Segunda trava rebaixou {result.demoted}. Saídas em {paths.predictions}, {paths.training_predictions}, "
+              f"{paths.review_queue} e {paths.run_summary}.")
+        if result.llm is not None:
+            print(f"Reserva claude -p: {result.llm['chamadas']} chamadas, {len(result.llm['decisoes_alteradas'])} "
+                  f"decisões alteradas, US$ {result.llm['custo_usd']}.")
         return 0
     from receipt_agent.evaluation import gate
 

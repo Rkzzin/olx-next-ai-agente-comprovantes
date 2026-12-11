@@ -20,10 +20,23 @@ class Paths:
 
     base: Path = Path("data/base_candidato")
     outputs: Path = Path("outputs")
-    predictions: Path = Path("outputs/predicoes.csv")  # results folder (site: separate dir), in git (7.800 rows)
-    training_predictions: Path = Path("outputs/predicoes_treino.csv")  # in git (200 rows)
     clean_base: Path = Path("outputs/base_limpa")  # comprovantes.csv, pedidos.csv; gitignored
-    review_queue: Path = Path("outputs/fila_revisao.csv")  # gitignored (account, payee, request text)
-    run_summary: Path = Path("outputs/run_summary.json")  # counts only; gitignored
     quality_report: Path = Path("docs/relatorio_qualidade.md")  # generated, in git
     divergences: Path = Path("docs/divergencias.csv")  # written by hand, in git
+
+    # The run's result files follow `outputs`, so a test that moves it moves all of them.
+    @property
+    def predictions(self) -> Path:
+        return self.outputs / "predicoes.csv"  # results folder (site: separate dir), in git (7.800 rows)
+
+    @property
+    def training_predictions(self) -> Path:
+        return self.outputs / "predicoes_treino.csv"  # in git (200 rows)
+
+    @property
+    def review_queue(self) -> Path:
+        return self.outputs / "fila_revisao.csv"  # gitignored (account last 4 digits, payee, request text)
+
+    @property
+    def run_summary(self) -> Path:
+        return self.outputs / "run_summary.json"  # counts only; gitignored
