@@ -62,6 +62,19 @@ def test_training_phrases_verbatim(reason, phrase):
     assert justification(d) == phrase
 
 
+@pytest.mark.parametrize("n, phrase", [
+    (2, "Dois pagamentos diferentes do mesmo fornecedor no mês; perguntar data ou valor."),
+    (3, "Múltiplos pagamentos diferentes do mesmo fornecedor no mês; perguntar data ou valor."),
+    (7, "Múltiplos pagamentos diferentes do mesmo fornecedor no mês; perguntar data ou valor."),
+])
+def test_ask_multiple_phrase_matches_the_number_of_candidates(n, phrase):
+    # The training-set phrase says "Dois" even with 4 to 6 protocols; the sample check (issue 19)
+    # asked for "Múltiplos" when there are more than two.
+    cands = tuple(f"PAG-2026-{i:06d}" for i in range(1, n + 1))
+    d = Decision("PED-T", Action.ASK, Reason.ASK_MULTIPLE, candidates=cands, missing=("data", "valor"))
+    assert justification(d) == phrase
+
+
 def test_escalate_area_names_area_cost_center_and_owner_like_the_training_set():
     d = next(x for x in ALL if x.reason == Reason.ESCALATE_AREA)
     assert justification(d) == "Solicitante da área Jurídico; o centro de custo CC-TST-01 pertence a Marketing."

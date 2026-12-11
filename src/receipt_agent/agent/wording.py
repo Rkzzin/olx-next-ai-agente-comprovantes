@@ -51,6 +51,10 @@ def justification(decision: Decision) -> str:
                     "o pagamento não tem centro de custo identificável.")
         return JUSTIFICATION[Reason.ESCALATE_AREA].format(area=decision.requester_area, cc=decision.cost_center,
                                                           owner=decision.cost_center_owner or "outra área")
+    if decision.reason == Reason.ASK_MULTIPLE and len(decision.candidates) > 2:
+        # The training phrase says "Dois" even with 4 to 6 protocols; with more than two the text says
+        # "Múltiplos" (sample check, issue 19). justificativa is not scored, so this changes no hit.
+        return "Múltiplos" + JUSTIFICATION[Reason.ASK_MULTIPLE].removeprefix("Dois")
     if decision.reason == Reason.ESCALATE_SECOND_LOCK:
         return JUSTIFICATION[Reason.ESCALATE_SECOND_LOCK].format(lock=", ".join(decision.lock_reasons) or "sem motivo")
     return JUSTIFICATION[decision.reason]
