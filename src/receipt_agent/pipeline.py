@@ -11,7 +11,7 @@
                   -> agent.matcher.find_candidates -> agent.policy.decide
                   -> agent.output.to_row (uses agent.wording) -> agent.second_lock.recheck
                   (if demoted: to_row again, now as escalar)
- 9. write         agent.output: predicoes.csv (7.800), outputs/predicoes_treino.csv (200),
+ 9. write         agent.output: outputs/predicoes.csv (7.800), outputs/predicoes_treino.csv (200),
                   outputs/fila_revisao.csv, outputs/run_summary.json
 10. evaluate      evaluation.gate.evaluate (prints; `run` does not fail on the gate, `evaluate` does)
 """

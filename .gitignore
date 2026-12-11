@@ -3,6 +3,7 @@ data/
 *.zip
 # Saídas geradas: só o que é entregável entra no git
 outputs/*
+!outputs/predicoes.csv
 !outputs/predicoes_treino.csv
 # Ambiente
 .venv/

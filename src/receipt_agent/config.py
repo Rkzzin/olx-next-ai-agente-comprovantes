@@ -21,7 +21,7 @@ class Paths:
 
     base: Path = Path("data/base_candidato")
     outputs: Path = Path("outputs")
-    predictions: Path = Path("predicoes.csv")  # repo root, in git (7.800 rows)
+    predictions: Path = Path("outputs/predicoes.csv")  # results folder (site: separate dir), in git (7.800 rows)
     training_predictions: Path = Path("outputs/predicoes_treino.csv")  # in git (200 rows)
     clean_base: Path = Path("outputs/base_limpa")  # comprovantes.csv, pedidos.csv; gitignored
     review_queue: Path = Path("outputs/fila_revisao.csv")  # gitignored (account, payee, request text)

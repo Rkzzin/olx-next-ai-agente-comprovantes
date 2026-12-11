@@ -9,7 +9,7 @@ Pedidos + Comprovantes
    -> ingest      lê cada formato como veio (só decodifica)
    -> cleaning    esquema único, flags, base limpa, relatório de qualidade
    -> agent       leitura do pedido -> busca -> política em código -> texto -> segunda trava
-   -> saídas      predicoes.csv, predicoes_treino.csv, fila_revisao.csv, run_summary.json
+   -> saídas      outputs/: predicoes.csv, predicoes_treino.csv, fila_revisao.csv, run_summary.json
    -> evaluation  harness lendo só os arquivos gravados
 ```
 
@@ -68,7 +68,7 @@ Precedência no `policy.decide`: fornecedor não reconhecido -> só o fornecedor
 | D6 largura fixa truncada, D7 TOTAL | `txt_receipts`, `xlsx_receipts` | descarte contado |
 | D8 cabeçalhos do Excel | `xlsx_receipts` | só contagem |
 | D9 protocolo | `normalize.normalize_protocol` | sem protocolo válido: descarte |
-| D10 data, D11 valor | `normalize.parse_date`, `parse_amount` | inválido: campo vazio + flag |
+| D10 data, D11 valor | `normalize.parse_date`, `parse_amount` | inválido: campo vazio + flag (data impossível nunca tem dia e mês trocados) |
 | D12 CC, D13 CNPJ | `normalize`, `payments` (CC padrão) | flag |
 | D14 nome diferente do cadastro | `payments` | flag |
 | D15 forma, D16 via | `normalize` | só contagem |

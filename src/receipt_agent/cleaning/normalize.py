@@ -7,7 +7,9 @@ from decimal import Decimal
 
 
 def parse_date(value: str | dt.date | float | None) -> dt.date | None:
-    """8 formats seen (dd/mm/aaaa, dd/mm/aa, ISO, dd-mon-aaaa, AAAAMMDD, Excel datetime and serial)."""
+    """8 formats seen (dd/mm/aaaa, dd/mm/aa, ISO, dd-mon-aaaa, AAAAMMDD, Excel datetime and serial).
+    An impossible date (month 13 or 00, 31/04, 30/02) returns None: day and month are never swapped,
+    because the swap is a guess about the content (decided in "Desenho do código", V4)."""
     raise NotImplementedError
 
 

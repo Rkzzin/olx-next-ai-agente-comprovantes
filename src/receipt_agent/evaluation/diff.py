@@ -1,4 +1,4 @@
-"""Decisions that changed against the last committed predicoes.csv (`git show HEAD:predicoes.csv`)."""
+"""Decisions that changed against the last committed predicoes.csv (`git show HEAD:outputs/predicoes.csv`)."""
 from __future__ import annotations
 
 from pathlib import Path
