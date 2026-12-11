@@ -153,3 +153,13 @@ def test_cli_run_stops_with_a_clear_message_on_an_unrecognised_header(base_dir, 
     err = capsys.readouterr().err
     assert "Pagamentos 02-2027.xlsx" in err and "HEADER_ALIASES" in err
     assert not (tmp_path / "outputs" / "predicoes.csv").exists()
+
+
+def test_date_window_ends_on_the_latest_request(base_dir, tmp_path):
+    from receipt_agent.config import DATE_WINDOW_YEARS
+    from receipt_agent.models import DateWindow
+    stage = pipeline.prepare(_paths(base_dir, tmp_path))
+    latest = max(q.sent_on for q in stage.requests)
+    assert stage.date_window == DateWindow.ending(latest, years=DATE_WINDOW_YEARS)
+    report = _paths(base_dir, tmp_path).quality_report.read_text(encoding="utf-8")
+    assert "2026" not in report.split("| D10 |")[1].split("\n")[0]  # no fixed year in the D10 line

@@ -86,3 +86,14 @@ def test_payment_without_date_or_amount_never_passes_that_filter():
 def test_supplier_only_keeps_the_whole_pool():
     idx = index(make_payment("PAG-2026-000001"), make_payment("PAG-2026-000002", date=None))
     assert len(find_candidates(req(), idx)) == 2
+
+
+def test_month_checks_the_year_only_for_dates_inside_the_window():
+    from receipt_agent.models import DateWindow
+    window = DateWindow.ending(dt.date(2026, 11, 30), years=5)
+    payments = (make_payment("PAG-2026-000001", date=dt.date(2026, 3, 10)),
+                make_payment("PAG-2026-000002", date=dt.date(2025, 3, 10)),   # plausible, other year: out
+                make_payment("PAG-2026-000003", date=dt.date(2062, 3, 10)))   # implausible (typo): month only
+    idx = PaymentIndex({p.protocol: p for p in payments}, date_window=window)
+    assert protocols(find_candidates(req(month=3, month_year=2026), idx)) == ["PAG-2026-000001", "PAG-2026-000003"]
+    assert protocols(find_candidates(req(month=3, month_year=2025), idx)) == ["PAG-2026-000002", "PAG-2026-000003"]

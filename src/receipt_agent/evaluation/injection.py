@@ -58,7 +58,7 @@ def check_injection(paths: Paths, per_reason: int = PER_REASON, seed: int = SEED
         out = Path(tmp)
         stage = pipeline.prepare(replace(paths, outputs=out, clean_base=out / "base_limpa",
                                          quality_report=out / "relatorio.md"))
-    index = PaymentIndex(stage.payments)
+    index = PaymentIndex(stage.payments, stage.date_window)
 
     def key(req: Request) -> tuple:
         fields = extract_fields(req, stage.registry)

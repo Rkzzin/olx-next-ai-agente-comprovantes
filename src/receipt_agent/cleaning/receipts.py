@@ -5,7 +5,7 @@ import re
 
 from receipt_agent.cleaning import normalize as n
 from receipt_agent.ingest.quality_log import QualityLog
-from receipt_agent.models import Discard, Flag, RawReceipt, Receipt, Registry
+from receipt_agent.models import DateWindow, Discard, Flag, RawReceipt, Receipt, Registry
 
 _PARTIAL_PROTOCOL = re.compile(r"PAG-?\d{0,4}-?\d{0,5}")
 
@@ -14,7 +14,7 @@ def _empty(value: object) -> bool:
     return value is None or (isinstance(value, str) and value.strip() == "")
 
 
-def clean_receipt(raw: RawReceipt, registry: Registry, log: QualityLog) -> Receipt | None:
+def clean_receipt(raw: RawReceipt, registry: Registry, log: QualityLog, *, window: DateWindow) -> Receipt | None:
     """None (and a Discard in the log) only when there is no valid protocol.
 
     Every other defect keeps the record: the field becomes empty (date, amount, CC, CNPJ) or stays as
@@ -41,7 +41,7 @@ def clean_receipt(raw: RawReceipt, registry: Registry, log: QualityLog) -> Recei
         flags.add(code)
         log.note(code, src, detail)
 
-    # date (D10): invalid stays empty; day and month are never swapped (V4)
+    # date (D10): invalid stays empty; day and month are never swapped (V4); outside the window: kept, flagged
     date = n.parse_date(raw.date)
     if date is None:
         if _empty(raw.date):
@@ -52,8 +52,8 @@ def clean_receipt(raw: RawReceipt, registry: Registry, log: QualityLog) -> Recei
                 log.date_swap.append(src)
         else:
             flag(Flag.DATE_INVALID, "formato_desconhecido")
-    elif date.year != 2026:
-        flag(Flag.DATE_INVALID, "fora_de_2026_mantida")
+    elif date not in window:
+        flag(Flag.DATE_INVALID, "fora_da_janela_mantida")
 
     # amount (D11): zero, negative or unreadable stays empty
     amount = n.parse_amount(raw.amount, raw.layout)

@@ -9,6 +9,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from receipt_agent.config import DATE_WINDOW_YEARS
 from receipt_agent.ingest.quality_log import QualityLog
 from receipt_agent.models import Flag, SourceRef
 
@@ -33,9 +34,10 @@ DESCRIPTIONS: dict[Flag, tuple[str, str]] = {  # flag -> (defeito, tratamento)
                                "acha o cabeçalho por sinônimos; abas sem cabeçalho e linhas em branco só contam"),
     Flag.PROTOCOL_MALFORMED: ("Protocolo sem hífen, ausente ou truncado",
                               "sem hífen: corrige a representação; ausente ou truncado: descarta"),
-    Flag.DATE_INVALID: ("Data ausente, impossível (mês 13, 31/04, `xxx`) ou fora de 2026",
+    Flag.DATE_INVALID: ("Data ausente, impossível (mês 13, 31/04, `xxx`) ou fora da janela (depois do pedido "
+                        f"mais recente da base ou mais de {DATE_WINDOW_YEARS} anos antes dele)",
                         "ausente ou impossível: campo vazio e D10, nunca troca dia e mês; "
-                        "fora de 2026: mantém a data e marca D10"),
+                        "fora da janela: mantém a data e marca D10"),
     Flag.AMOUNT_INVALID: ("Valor ausente, zero, negativo ou ilegível", "campo vazio e D11"),
     Flag.COST_CENTER_INVALID: ("Centro de custo ausente ou fora da tabela; grafia variante (`CCFIN06`, `FIN-06`)",
                                "grafia: corrige; ausente ou fora da tabela: campo vazio e D12, e o pagamento usa "
@@ -62,7 +64,7 @@ DETAIL_LABELS = {
     "linha_nao_reconhecida": "linhas não reconhecidas (descartadas)",
     "ausente": "ausente", "truncado": "truncado (descartado)", "malformado": "malformado (descartado)",
     "sem_hifen": "sem hífen", "impossivel": "impossível", "formato_desconhecido": "ilegível (ex.: mês `xxx`)",
-    "fora_de_2026_mantida": "fora de 2026 (mantida)", "par_colado_ambiguo": "vazio por campo colado ambíguo",
+    "fora_da_janela_mantida": "fora da janela (mantida)", "par_colado_ambiguo": "vazio por campo colado ambíguo",
     "zero_ou_negativo": "zero ou negativo", "fora_da_tabela": "fora da tabela", "grafia_corrigida": "grafia corrigida",
     "pagamento_usa_cc_padrao_do_fornecedor": "pagamentos com CC padrão do fornecedor",
     "tamanho_invalido": "tamanho inválido", "letra_O_lida_como_zero": "letra O", "fora_do_cadastro": "fora do cadastro",

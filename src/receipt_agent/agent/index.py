@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 from receipt_agent.config import PAYROLL_COST_CENTER
-from receipt_agent.models import Payment
+from receipt_agent.models import DateWindow, Payment
 
 
 class PaymentIndex:
-    def __init__(self, payments: dict[str, Payment]) -> None:
+    def __init__(self, payments: dict[str, Payment], date_window: DateWindow | None = None) -> None:
+        """date_window: plausible payment dates of the base (the run passes the stage's). None turns the
+        year check of the month filter off (unit tests that do not care about years)."""
         self._payments = payments
+        self.date_window = date_window
         self._by_supplier: dict[str, list[Payment]] = {}
         self._payroll: list[Payment] = []
         for p in payments.values():

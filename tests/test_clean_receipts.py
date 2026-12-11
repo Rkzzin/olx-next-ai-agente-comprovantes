@@ -4,7 +4,9 @@ from decimal import Decimal
 
 from receipt_agent.cleaning.receipts import clean_receipt
 from receipt_agent.ingest.quality_log import QualityLog
-from receipt_agent.models import Flag, RawReceipt, SourceRef
+from receipt_agent.models import DateWindow, Flag, RawReceipt, SourceRef
+
+WINDOW = DateWindow.ending(dt.date(2026, 11, 30), years=5)  # latest request of a synthetic base
 
 
 def raw(**over):
@@ -18,7 +20,7 @@ def raw(**over):
 
 def clean(registry, **over):
     log = QualityLog()
-    return clean_receipt(raw(**over), registry, log), log
+    return clean_receipt(raw(**over), registry, log, window=WINDOW), log
 
 
 def test_clean_record_has_no_flags(registry):
@@ -53,9 +55,29 @@ def test_impossible_date_stays_empty_and_is_listed_when_a_swap_would_fit(registr
     assert r.date is None and log.date_swap == []
 
 
-def test_date_outside_2026_is_kept_and_flagged(registry):
+def test_date_after_the_latest_request_is_kept_and_flagged(registry):
     r, log = clean(registry, date="14/01/27")
     assert r.date == dt.date(2027, 1, 14) and Flag.DATE_INVALID in r.flags
+    assert log.details[(Flag.DATE_INVALID, "fora_da_janela_mantida")] == 1
+
+
+def test_date_more_than_n_years_old_is_kept_and_flagged(registry):
+    r, log = clean(registry, date="29/11/2021")
+    assert r.date == dt.date(2021, 11, 29) and Flag.DATE_INVALID in r.flags
+
+
+def test_another_year_inside_the_window_is_not_suspect(registry):
+    # production crosses years: a 2025 or a 2021-11-30 payment is normal, not a defect
+    for written, expected in (("10/06/2025", dt.date(2025, 6, 10)), ("30/11/2021", dt.date(2021, 11, 30)),
+                              ("30/11/2026", dt.date(2026, 11, 30))):
+        r, _ = clean(registry, date=written)
+        assert r.date == expected and Flag.DATE_INVALID not in r.flags, written
+
+
+def test_window_ends_on_the_reference_and_spans_n_years():
+    w = DateWindow.ending(dt.date(2028, 2, 29), years=5)
+    assert (w.first, w.last) == (dt.date(2023, 2, 28), dt.date(2028, 2, 29))
+    assert dt.date(2023, 2, 28) in w and dt.date(2028, 3, 1) not in w and dt.date(2023, 2, 27) not in w
 
 
 def test_bad_amount_cc_and_cnpj_become_empty_with_flags(registry):

@@ -193,6 +193,28 @@ class RawRequest:
 
 # ---------------------------------------------------------------- clean base
 @dataclass(frozen=True)
+class DateWindow:
+    """Plausible payment dates: from N years before the reference to the reference itself. The reference
+    is the latest request of the base (a payment cannot be after the request that asks for it), so the
+    window follows the data and the run is reproducible on any day. Outside it a date is kept and flagged
+    (D10); inside it, any year is normal (production crosses years)."""
+
+    first: dt.date
+    last: dt.date
+
+    @classmethod
+    def ending(cls, reference: dt.date, years: int) -> "DateWindow":
+        try:
+            first = reference.replace(year=reference.year - years)
+        except ValueError:  # 29/02 -> 28/02
+            first = reference.replace(year=reference.year - years, day=28)
+        return cls(first=first, last=reference)
+
+    def __contains__(self, date: dt.date) -> bool:
+        return self.first <= date <= self.last
+
+
+@dataclass(frozen=True)
 class Receipt:
     """One clean record: a row of outputs/base_limpa/comprovantes.csv."""
 

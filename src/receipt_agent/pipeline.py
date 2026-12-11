@@ -2,11 +2,12 @@
 
  1. registry      ingest.registry.read_registry
  2. receipts      ingest.{xml,txt,xlsx}_receipts -> RawReceipt + Discard (QualityLog counts both)
- 3. clean         cleaning.receipts.clean_receipt -> Receipt; cleaning.payments.group_payments -> Payment
- 4. requests      ingest.requests.read_all -> RawRequest; cleaning.requests.clean_request -> Request
+ 3. requests      ingest.requests.read_all -> RawRequest; cleaning.requests.clean_request -> Request
+                  (read first: the latest request ends the DateWindow of plausible payment dates)
+ 4. clean         cleaning.receipts.clean_receipt -> Receipt; cleaning.payments.group_payments -> Payment
  5. clean base    cleaning.clean_base.write_clean_base (recreated from scratch every run)
  6. report        cleaning.quality_report.write_quality_report
- 7. index         agent.index.PaymentIndex(payments)
+ 7. index         agent.index.PaymentIndex(payments, date_window)
  8. per request   agent.extract.extract_fields -> [agent.llm_fallback if enabled and nothing found]
                   -> agent.matcher.find_candidates -> agent.policy.decide
                   -> agent.output.to_row (uses agent.wording) -> agent.second_lock.recheck
@@ -22,6 +23,7 @@ predicoes_treino.csv (only the id column of the training file is read here).
 from __future__ import annotations
 
 import csv
+import datetime as dt
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -39,12 +41,12 @@ from receipt_agent.cleaning.clean_base import write_clean_base
 from receipt_agent.cleaning.payments import group_payments
 from receipt_agent.cleaning.quality_report import write_quality_report, write_quality_summary
 from receipt_agent.cleaning.receipts import clean_receipt
-from receipt_agent.config import Paths
+from receipt_agent.config import DATE_WINDOW_YEARS, Paths
 from receipt_agent.ingest.quality_log import QualityLog
 from receipt_agent.ingest.receipts import SOURCES, read_all_receipts
 from receipt_agent.ingest.registry import read_registry
 from receipt_agent.ingest.requests import read_all_requests
-from receipt_agent.models import (Action, Decision, Flag, MatchKind, Payment, PredictionRow, Receipt, Registry, Request,
+from receipt_agent.models import (Action, DateWindow, Decision, Flag, MatchKind, Payment, PredictionRow, Receipt, Registry, Request,
                                   RequestFields)
 
 
@@ -66,6 +68,7 @@ class CleanStage:
     payments: dict[str, Payment]
     requests: tuple[Request, ...]
     log: QualityLog
+    date_window: DateWindow  # plausible payment dates (D10 outside; the month filter checks the year inside)
     totals: dict[str, int]
 
 
@@ -73,11 +76,12 @@ def prepare(paths: Paths) -> CleanStage:
     """Steps 1-6: read, clean, group, write the clean base and the quality report."""
     registry = read_registry(paths.base / "centros_de_custo.xlsx")
     log = QualityLog()
+    requests = [clean_requests.clean_request(raw, registry) for raw in read_all_requests(paths.base)]
+    window = DateWindow.ending(max((q.sent_on for q in requests), default=dt.date.today()), years=DATE_WINDOW_YEARS)
     raw_receipts = read_all_receipts(paths.base, log)
     discarded_reading = sum(d.flag != Flag.TOTAL_LINE for d in log.discards)
-    receipts = [r for raw in raw_receipts if (r := clean_receipt(raw, registry, log)) is not None]
+    receipts = [r for raw in raw_receipts if (r := clean_receipt(raw, registry, log, window=window)) is not None]
     payments = group_payments(receipts, registry, log)
-    requests = [clean_requests.clean_request(raw, registry) for raw in read_all_requests(paths.base)]
 
     write_clean_base(receipts, requests, paths.clean_base)
     n_files = sum(len(list((paths.base / "comprovantes" / folder).glob(pattern))) for folder, pattern, _ in SOURCES)
@@ -101,7 +105,7 @@ def prepare(paths: Paths) -> CleanStage:
     write_quality_report(log, totals, paths.quality_report)
     write_quality_summary(log, totals, paths.quality_summary)
     return CleanStage(registry=registry, receipts=tuple(receipts), payments=payments, requests=tuple(requests),
-                      log=log, totals=totals)
+                      log=log, totals=totals, date_window=window)
 
 
 def decide_all(stage: CleanStage, llm_fallback: bool = False,
@@ -109,7 +113,7 @@ def decide_all(stage: CleanStage, llm_fallback: bool = False,
     """Steps 7-8: index, then per request extract -> [LLM fallback] -> candidates -> policy -> text -> second lock
     (if demoted: the row is rebuilt as escalar). With the fallback on, the decisions it changed are recorded
     against the parser-only decision of the same request."""
-    index = PaymentIndex(stage.payments)
+    index = PaymentIndex(stage.payments, stage.date_window)
     fields = {q.request_id: extract_fields(q, stage.registry) for q in stage.requests}
     llm_fields: dict[str, RequestFields] = {}
     llm: FallbackResult | None = None
