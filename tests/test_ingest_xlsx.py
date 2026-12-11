@@ -29,3 +29,21 @@ def test_total_blank_and_aux_are_counted(xlsx_file):
     assert log.details[(Flag.XLSX_HEADER_VARIANT, "aba_sem_cabecalho")] == 1
     assert log.details[(Flag.XLSX_HEADER_VARIANT, "cabecalho_linha_3")] == 1
     assert log.details[(Flag.XLSX_HEADER_VARIANT, "linha_em_branco")] == 1
+
+
+def test_unrecognised_header_with_protocols_stops_the_run(tmp_path):
+    import pytest
+    from receipt_agent.ingest.xlsx_receipts import UnrecognisedHeaderError
+    from conftest import write_new_header_xlsx
+    path = write_new_header_xlsx(tmp_path / "Pagamentos 02-2027.xlsx")
+    with pytest.raises(UnrecognisedHeaderError) as exc:
+        list(read_xlsx_file(path, QualityLog()))
+    message = str(exc.value)
+    assert "Pagamentos 02-2027.xlsx" in message and "Fev-27" in message
+    assert "cabeçalho não reconhecido" in message and "HEADER_ALIASES" in message
+
+
+def test_sheet_without_header_and_without_protocols_is_only_counted(xlsx_file):
+    log = QualityLog()
+    list(read_xlsx_file(xlsx_file, log))  # the "aux" sheet: no header, no protocol-like cell
+    assert log.details[(Flag.XLSX_HEADER_VARIANT, "aba_sem_cabecalho")] == 1

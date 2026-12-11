@@ -2,13 +2,17 @@
 
 Header names, order and row vary per file and sheet (17 variants seen); sheets whose title ends in "'"
 are continuations and are read like any other. A sheet without a recognizable header (the "aux"
-lookup sheets) is skipped and counted. Cell values are passed on as read (datetime, Excel serial,
+lookup sheets) is skipped and counted, but only if no cell looks like a protocol: a sheet with protocols
+and an unknown header stops the run (UnrecognisedHeaderError), because skipping it would drop its records
+almost silently. Cell values are passed on as read (datetime, Excel serial,
 float, string): cleaning interprets them.
 """
 from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+
+import re
 
 import openpyxl
 
@@ -31,6 +35,15 @@ HEADER_ALIASES: dict[str, frozenset[str]] = {  # field -> accepted header spelli
 _ALIAS = {alias: name for name, aliases in HEADER_ALIASES.items() for alias in aliases}
 HEADER_SEARCH_ROWS = 15
 HEADER_MIN_FIELDS = 7
+_PROTOCOL_LIKE = re.compile(r"PAG-?\d{4}-?\d{6}")
+
+
+class UnrecognisedHeaderError(ValueError):
+    """A sheet holds protocol-like cells but no header row matches HEADER_ALIASES."""
+
+
+def _has_protocols(rows: list[tuple]) -> bool:
+    return any(isinstance(c, str) and _PROTOCOL_LIKE.search(c) for row in rows for c in row)
 
 
 def _find_header(rows: list[tuple]) -> tuple[int, dict[str, int]] | None:
@@ -63,6 +76,10 @@ def read_xlsx_file(path: Path, log: QualityLog) -> Iterator[RawReceipt]:
             rows = list(ws.iter_rows(values_only=True))
             found = _find_header(rows)
             if found is None:
+                if _has_protocols(rows):
+                    raise UnrecognisedHeaderError(
+                        f"{path.name}, aba {ws.title!r}: cabeçalho não reconhecido numa aba com protocolos; "
+                        "adicione o sinônimo da coluna em HEADER_ALIASES (ingest/xlsx_receipts.py) e um teste")
                 log.note(Flag.XLSX_HEADER_VARIANT, SourceRef(file=path.name, sheet=ws.title), "aba_sem_cabecalho")
                 continue
             header_idx, cols = found

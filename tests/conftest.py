@@ -4,6 +4,7 @@ names like "Fornecedor Teste Ltda", CNPJs with prefix 00, accounts made up by ha
   registry()            a Registry with 3 areas, 1 payroll CC, 4 suppliers (one with a one-word base name)
   registry_xlsx(tmp)    the same registry written as centros_de_custo.xlsx
   xlsx_file(tmp_path)   writes a workbook with openpyxl (header on row 3, TOTAL row, a second sheet)
+  write_new_header_xlsx a sheet with a header never seen and protocols in the rows ("base nova")
   base_dir(tmp_path)    a tiny data/base_candidato tree: every receipt fixture, the registry and 3 requests
 """
 from __future__ import annotations
@@ -115,6 +116,19 @@ def write_receipts_xlsx(path: Path) -> Path:
     ws3.append(["Pix", "PIX"])
     wb.save(path)
     return path
+
+
+def write_new_header_xlsx(path: Path) -> Path:
+    """A sheet whose header uses spellings never seen (only 3 of 9 known), with protocols in the rows."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Fev-27"
+    ws.append(["Código do pagamento", "Data", "Valor bruto", "Credor", "CNPJ", "Centro", "Meio", "Conta", "Via"])
+    ws.append(["PAG-2027-000001", "03/02/2027", "100,00", "Fornecedor Teste Ltda", "00.000.001/0001-00",
+               "CC-TST-01", "Pix", "001/0001/12345-6", "1"])
+    wb.save(path)
+    return path
+
 
 
 @pytest.fixture

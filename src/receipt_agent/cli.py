@@ -39,7 +39,13 @@ def main(argv: list[str] | None = None) -> int:
         if not (paths.base / "centros_de_custo.xlsx").exists():
             print(f"Base não encontrada em {paths.base}/ (veja o README: onde colocar a base).", file=sys.stderr)
             return 1
-        result = pipeline.run(paths, llm_fallback=args.llm_fallback)
+        from receipt_agent.ingest.xlsx_receipts import UnrecognisedHeaderError
+
+        try:
+            result = pipeline.run(paths, llm_fallback=args.llm_fallback)
+        except UnrecognisedHeaderError as exc:
+            print(f"Run interrompido: {exc}", file=sys.stderr)
+            return 1
         actions = Counter(d.action.value for d in result.decisions)
         print(f"{len(result.decisions)} pedidos: " + ", ".join(f"{a} {n}" for a, n in sorted(actions.items())))
         print(f"Segunda trava rebaixou {result.demoted}. Saídas em {paths.predictions}, {paths.training_predictions}, "

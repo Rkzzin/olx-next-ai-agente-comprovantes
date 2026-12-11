@@ -144,3 +144,12 @@ def test_llm_fallback_only_on_what_the_parser_missed(base_dir, tmp_path):
     assert result.llm["decisoes_alteradas"] == ["PED-T900"] and result.llm_calls == 1
     assert result.llm["trechos_que_casaram_com_o_cadastro"] == 1 and result.llm["custo_usd"] == 0.002
     assert all(on[k] == off[k] for k in off if k != "PED-T900")
+
+def test_cli_run_stops_with_a_clear_message_on_an_unrecognised_header(base_dir, tmp_path, capsys, monkeypatch):
+    from conftest import write_new_header_xlsx
+    write_new_header_xlsx(base_dir / "comprovantes" / "excel" / "Pagamentos 02-2027.xlsx")
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["run", "--base", str(base_dir)]) == 1
+    err = capsys.readouterr().err
+    assert "Pagamentos 02-2027.xlsx" in err and "HEADER_ALIASES" in err
+    assert not (tmp_path / "outputs" / "predicoes.csv").exists()
