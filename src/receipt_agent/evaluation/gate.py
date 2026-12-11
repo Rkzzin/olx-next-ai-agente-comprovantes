@@ -25,6 +25,7 @@ from receipt_agent.evaluation.training import CLASSES, TrainingScore, score_trai
 
 MIN_ACTION_HITS = 199
 MIN_COMPLETE_HITS = 192
+DEMOTED_KEY = "rebaixados_segunda_trava"  # written by pipeline.run into outputs/run_summary.json
 SHOW = 10  # problems printed per check; the count is always complete
 ACTIONS = ("enviar", "pedir_informacao", "escalar")
 
@@ -53,7 +54,7 @@ def gate_checks(score: TrainingScore | None, contract: list[str], rules: list[st
         Check("8.000: contrato", not contract, f"{len(contract)} violações"),
         Check("8.000: 6 regras no arquivo gravado", not rules, f"{len(rules)} violações"),
         Check("8.000: segunda trava rebaixou 0", demoted == 0,
-              "run_summary sem demoted" if demoted is None else f"{demoted} rebaixados"),
+              f"run_summary sem {DEMOTED_KEY}" if demoted is None else f"{demoted} rebaixados"),
         Check("8.000: injeção sem efeito", injection is not None and not injection,
               "não rodou" if injection is None else f"{len(injection)} casos mudaram"),
         Check("dados: deriva e fechamento", not drift.failures, f"{len(drift.failures)} falhas"),
@@ -135,7 +136,7 @@ def evaluate(paths: Paths, run_injection: bool = True) -> int:
 
     demoted = None
     if paths.run_summary.exists():
-        demoted = json.loads(paths.run_summary.read_text(encoding="utf-8")).get("demoted")
+        demoted = json.loads(paths.run_summary.read_text(encoding="utf-8")).get(DEMOTED_KEY)
     lines.append(f"segunda trava rebaixou: {'?' if demoted is None else demoted}")
     queue = _count_rows(paths.review_queue)
     lines.append(f"fila de revisão (enviar com sinal fraco): {'sem arquivo' if queue is None else queue}")
