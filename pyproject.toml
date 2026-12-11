@@ -1,0 +1,19 @@
+[project]
+name = "receipt-agent"
+version = "0.1.0"
+description = "Agente que atende pedidos de comprovante de pagamento (case Next AI, grupo OLX)"
+requires-python = ">=3.11"
+dependencies = ["openpyxl", "lxml", "rapidfuzz"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/receipt_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

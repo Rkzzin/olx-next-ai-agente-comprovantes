@@ -1,0 +1,89 @@
+# Arquitetura (rascunho do desenho do código)
+
+Rascunho para o ticket "Desenho do código: módulos, tipos e fluxo do run". O esqueleto em `src/receipt_agent/` tem só tipos e assinaturas; a lógica entra nos tickets de build.
+
+## Fluxo
+
+```
+Pedidos + Comprovantes
+   -> ingest      lê cada formato como veio (só decodifica)
+   -> cleaning    esquema único, flags, base limpa, relatório de qualidade
+   -> agent       leitura do pedido -> busca -> política em código -> texto -> segunda trava
+   -> saídas      predicoes.csv, predicoes_treino.csv, fila_revisao.csv, run_summary.json
+   -> evaluation  harness lendo só os arquivos gravados
+```
+
+Cada etapa conversa com a seguinte por tipos imutáveis de `models.py`. Nenhuma etapa lê arquivo cru depois do ingest, e nada lê a base limpa de volta durante o run.
+
+## Tipos (models.py)
+
+| Etapa | Tipo | O que é |
+| --- | --- | --- |
+| ingest | `RawReceipt`, `RawRequest`, `Registry`, `Discard` | registro como veio, com arquivo/aba/linha; linha descartada com o motivo |
+| cleaning | `Receipt` | uma linha da base limpa (data, `Decimal`, CC válido ou vazio, via 1/2, flags) |
+| cleaning | `Payment` | todos os registros do mesmo protocolo; `chosen` = via mais recente (dá o `arquivo`); CC efetivo |
+| cleaning | `Request` | pedido com solicitante e área do cadastro, data âncora, texto limpo (não confiável) |
+| agent | `RequestFields`, `SupplierMatch` | o que o pedido diz: valor, data ou mês, folha, fornecedor e como casou |
+| agent | `Decision` | ação, motivo (`Reason`), pagamento, candidatos, sinais fracos, `demoted` |
+| saída | `PredictionRow` | as 6 colunas do contrato |
+
+Códigos: `Flag` (D1 a D17), `Action`, `Reason` (12 motivos, cada um com a frase do treino), `WeakSignal` (5 sinais fracos), `MatchKind` (precedência do fornecedor).
+
+## Módulos e dono de cada um
+
+| Módulo | Faz | Build |
+| --- | --- | --- |
+| `ingest/xml_receipts.py`, `txt_receipts.py`, `xlsx_receipts.py`, `receipts.py` | leitura dos 6 layouts | higienização |
+| `ingest/requests.py`, `registry.py`, `quality_log.py` | 3 canais, cadastro, contagem dos defeitos | higienização |
+| `cleaning/normalize.py` | funções puras por campo; inválido vira vazio, nunca palpite | higienização |
+| `cleaning/receipts.py`, `payments.py`, `requests.py` | Receipt, agrupamento por protocolo, Request | higienização |
+| `cleaning/clean_base.py`, `quality_report.py` | `outputs/base_limpa/`, `docs/relatorio_qualidade.md` | higienização |
+| `agent/extract.py`, `suppliers.py` | leitura do pedido e precedência do fornecedor | leitura/matcher |
+| `agent/index.py`, `matcher.py` | índice em memória e filtros de data/valor | leitura/matcher |
+| `agent/policy.py`, `second_lock.py` | regras 1-6 e segunda trava | leitura/matcher |
+| `agent/wording.py`, `output.py`, `llm_fallback.py` | justificativa, resposta, CSVs, reserva claude -p | resposta/saída |
+| `evaluation/*` | contrato, regras no arquivo gravado, treino, diff, injeção, gate | harness |
+| `pipeline.py`, `cli.py`, `config.py` | orquestração, comandos, caminhos e constantes | primeiro build que precisar |
+
+## Onde mora cada regra
+
+| Regra | Onde |
+| --- | --- |
+| 1 Folha | `policy.py` (passo f) e `second_lock.py` |
+| 2 Área dona do CC | `payments.py` (CC efetivo, padrão do fornecedor), `policy.py` (passo g), `second_lock.py` |
+| 3 Mais de um pagamento; vias | `payments.py` (mesmo protocolo = um pagamento, via mais recente), `policy.py` (passo d) |
+| 4 Dados bancários | `wording.py` (máscara), `second_lock.leaks`, `evaluation/rules_check.py` |
+| 5 Sem comprovante | `matcher.py` (só as tolerâncias decididas), `policy.py` (passos a e c) |
+| 6 Informação mínima | `RequestFields.identifies_payment`, `policy.py` (passo b) |
+
+Precedência no `policy.decide`: fornecedor não reconhecido -> só o fornecedor -> nenhum candidato -> mais de um -> nome de uma palavra -> folha -> área -> enviar.
+
+## Onde mora cada flag
+
+| Código | Onde é tratado | Vai para |
+| --- | --- | --- |
+| D1 XML quebrado | `xml_receipts._recover_records` | flag no registro |
+| D2 cp1252, D3 declaração errada | `txt_receipts`, `xml_receipts` | só contagem |
+| D4, D5 campos colados ou vazio extra | `txt_receipts.parse_line` | flag, ou descarte se ambíguo |
+| D6 largura fixa truncada, D7 TOTAL | `txt_receipts`, `xlsx_receipts` | descarte contado |
+| D8 cabeçalhos do Excel | `xlsx_receipts` | só contagem |
+| D9 protocolo | `normalize.normalize_protocol` | sem protocolo válido: descarte |
+| D10 data, D11 valor | `normalize.parse_date`, `parse_amount` | inválido: campo vazio + flag |
+| D12 CC, D13 CNPJ | `normalize`, `payments` (CC padrão) | flag |
+| D14 nome diferente do cadastro | `payments` | flag |
+| D15 forma, D16 via | `normalize` | só contagem |
+| D17 protocolo repetido | `payments.group_payments` | flag no pagamento |
+
+Regra das flags: o registro só leva flag quando quem lê a base limpa precisa saber (campo recuperado, esvaziado, substituído ou diferente do cadastro). Correção de representação só conta no relatório.
+
+## Sequência do `run`
+
+Ver o docstring de `pipeline.py` (10 passos). Ponto de atenção: a segunda trava roda depois do texto (`output.to_row`), porque ela confere também se a resposta vaza conta, código de barras ou outro protocolo. Se rebaixar, a linha é refeita como escalar.
+
+## Harness independente
+
+`evaluation/` lê os CSVs gravados e a base limpa, sem importar `agent/`. A exceção é `injection.py`, que precisa rodar o motor com as frases injetadas (em memória, nada gravado). A checagem de vazamento existe duas vezes de propósito (`second_lock.leaks` e `rules_check`), escrita separada.
+
+## Testes
+
+Um arquivo por módulo em `tests/` (a lista com o que cada um cobre está no docstring de cada arquivo), fixtures sintéticas em `tests/fixtures/` e builders em `conftest.py`. O XLSX de teste é gerado no `conftest.py`, não versionado. A integração com a base real pula sem `data/base_candidato/`.
