@@ -31,7 +31,8 @@ DESCRIPTIONS: dict[Flag, tuple[str, str]] = {  # flag -> (defeito, tratamento)
     Flag.FIXED_WIDTH_TRUNCATED: ("Largura fixa com menos de 103 caracteres", "sem protocolo completo: descarta"),
     Flag.TOTAL_LINE: ("Linha TOTAL no TXT ou no Excel", "descarta"),
     Flag.XLSX_HEADER_VARIANT: ("Excel: cabeçalho nas linhas 1 a 5, nomes e ordem variados, abas `aux`, linhas em branco",
-                               "acha o cabeçalho por sinônimos; abas sem cabeçalho e linhas em branco só contam"),
+                               "acha o cabeçalho por sinônimos; abas sem cabeçalho (e sem protocolo) e linhas em branco "
+                               "só contam; aba com protocolos e cabeçalho não reconhecido para o run"),
     Flag.PROTOCOL_MALFORMED: ("Protocolo sem hífen, ausente ou truncado",
                               "sem hífen: corrige a representação; ausente ou truncado: descarta"),
     Flag.DATE_INVALID: ("Data ausente, impossível (mês 13, 31/04, `xxx`) ou fora da janela (depois do pedido "

@@ -76,7 +76,7 @@ Segunda trava (`second_lock.py`): relê o solicitante no cadastro, refaz o CC ef
 | D6 largura fixa truncada, D7 TOTAL | `txt_receipts`, `xlsx_receipts` | descarte contado (linha curta que ainda tem o protocolo inteiro fica) |
 | D8 cabeçalhos do Excel | `xlsx_receipts` | só contagem |
 | D9 protocolo | `normalize.normalize_protocol` | sem protocolo válido: descarte |
-| D10 data, D11 valor | `normalize.parse_date`, `parse_amount` | inválido: campo vazio + flag (data impossível nunca tem dia e mês trocados); data válida fora de 2026: mantida + flag |
+| D10 data, D11 valor | `normalize.parse_date`, `parse_amount` | inválido: campo vazio + flag (data impossível nunca tem dia e mês trocados); data válida fora da janela (depois do pedido mais recente ou mais de 5 anos antes, `DATE_WINDOW_YEARS`): mantida + flag |
 | D12 CC, D13 CNPJ | `normalize`, `cleaning/receipts`, `payments` (CC padrão) | flag; grafia do CC (`CCFIN06`) só conta |
 | D14 nome diferente do cadastro | `cleaning/receipts` (o CNPJ identifica o fornecedor) | flag |
 | D15 forma, D16 via | `normalize` | só contagem |
