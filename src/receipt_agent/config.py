@@ -7,7 +7,6 @@ from pathlib import Path
 
 PAYROLL_COST_CENTER = "CC-RH-02"  # policy rule 1
 PAYROLL_AREAS = frozenset({"RH", "Finanças"})  # policy rule 1
-DEFAULT_YEAR = 2026  # Matching: dates without a year
 FUZZY_MIN_SCORE = 85  # Matching: typo in the supplier name, only when no identical name exists
 APPROX_AMOUNT_TOLERANCE = Decimal("60")  # Matching: "uns R$ 8,2 mil" -> +-R$ 60
 APPROX_DATE_TOLERANCE_DAYS = 1  # Matching: +-1 day only with an approximate amount

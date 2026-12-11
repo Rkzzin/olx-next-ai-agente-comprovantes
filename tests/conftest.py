@@ -9,13 +9,14 @@ names like "Fornecedor Teste Ltda", CNPJs with prefix 00, accounts made up by ha
 from __future__ import annotations
 
 import datetime as dt
+from decimal import Decimal
 import shutil
 from pathlib import Path
 
 import openpyxl
 import pytest
 
-from receipt_agent.models import CostCenter, Registry, Requester, Supplier
+from receipt_agent.models import CostCenter, Payment, Receipt, Registry, Requester, SourceRef, Supplier
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -35,6 +36,23 @@ REQUESTERS = [
     ("Bruno Teste", "bruno.teste@exemplo.example", "Jurídico", "UTEST02"),
     ("Carla Teste", "carla.teste@exemplo.example", "RH", "UTEST03"),
 ]
+
+
+def make_payment(protocol="PAG-2026-000001", date=dt.date(2026, 3, 10), amount="100.00",
+                 supplier="Fornecedor Teste Ltda", cost_center="CC-TST-01", vias=(1,), defaulted=False,
+                 account="001/0001/12345-6", flags=(), payee=None) -> Payment:
+    """A payment as cleaning would group it: one receipt per via, the last via is the chosen file."""
+    sup = next((s for s in make_registry().suppliers if s.name == supplier), None)
+    receipts = tuple(
+        Receipt(protocol=protocol, date=date, amount=Decimal(amount) if amount is not None else None,
+                payee_name=payee or supplier or "", cnpj=sup.cnpj if sup else None,
+                cost_center=None if defaulted else cost_center, payment_method="PIX", account=account,
+                barcode=None, via=via, layout="xml_v1", source=SourceRef(f"via{via}_{protocol}.xml", line=1),
+                flags=frozenset(flags))
+        for via in vias)
+    return Payment(protocol=protocol, receipts=receipts, chosen=receipts[-1], supplier=sup, date=date,
+                   amount=Decimal(amount) if amount is not None else None, effective_cost_center=cost_center,
+                   cost_center_defaulted=defaulted, flags=frozenset())
 
 
 def make_registry() -> Registry:

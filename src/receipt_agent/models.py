@@ -259,6 +259,7 @@ class RequestFields:
     payroll: bool
     supplier: SupplierMatch
     extracted_by: Literal["parser", "llm"] = "parser"
+    month_year: int | None = None  # year of `month`: written in the text, else the latest not after sent_on
 
     @property
     def identifies_payment(self) -> bool:
@@ -279,6 +280,7 @@ class Decision:
     weak_signals: frozenset[WeakSignal] = frozenset()
     demoted: bool = False  # True when the second lock turned a SEND into ESCALATE
     missing: tuple[str, ...] = field(default=())  # for ASK: "data", "valor", "nome completo"
+    lock_reasons: tuple[str, ...] = ()  # why the second lock demoted it (counted in run_summary)
 
 
 # ---------------------------------------------------------------- output

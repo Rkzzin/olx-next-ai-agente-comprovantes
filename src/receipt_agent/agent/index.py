@@ -1,19 +1,30 @@
 """In-memory index of payments (no SQLite, decided in Arquitetura)."""
 from __future__ import annotations
 
+from receipt_agent.config import PAYROLL_COST_CENTER
 from receipt_agent.models import Payment
 
 
 class PaymentIndex:
     def __init__(self, payments: dict[str, Payment]) -> None:
-        raise NotImplementedError
+        self._payments = payments
+        self._by_supplier: dict[str, list[Payment]] = {}
+        self._payroll: list[Payment] = []
+        for p in payments.values():
+            if p.supplier is not None:
+                self._by_supplier.setdefault(p.supplier.name, []).append(p)
+            if p.effective_cost_center == PAYROLL_COST_CENTER:
+                self._payroll.append(p)
+
+    def __len__(self) -> int:
+        return len(self._payments)
 
     def by_supplier(self, supplier_name: str) -> list[Payment]:
-        raise NotImplementedError
+        return list(self._by_supplier.get(supplier_name, ()))
 
     def payroll(self) -> list[Payment]:
         """Payments whose effective cost center is CC-RH-02."""
-        raise NotImplementedError
+        return list(self._payroll)
 
     def get(self, protocol: str) -> Payment | None:
-        raise NotImplementedError
+        return self._payments.get(protocol)
