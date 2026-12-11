@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<comprovantes lote="3">
+  <pagamento>
+    <protocolo>PAG-2026-920001</protocolo>
+    <dataPagamento>20260301</dataPagamento>
+    <valor>10,00</valor>
+    <tipo>PIX</tipo>
+    <favorecido><nome>Teste Comunicação Ltda</nome><cnpj>00.000.003/0001-00</cnpj></favorecido>
+    <centroCusto>CC-TST-01</centroCusto>
+  </pagamento>
+</comprovantes>

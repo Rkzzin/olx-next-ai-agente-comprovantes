@@ -1,0 +1,19 @@
+{
+ "channel": "#teste",
+ "messages": [
+  {
+   "pedido_id": "PED-T002",
+   "ts": "1794859380.644030",
+   "user": "UTEST02",
+   "user_name": "Bruno Teste",
+   "text": "preciso do comprovante da Outro Teste S.A. que saiu ontem."
+  },
+  {
+   "pedido_id": "PED-T005",
+   "ts": "1794879000.000000",
+   "user": "UNKNOWN9",
+   "user_name": "Fulano",
+   "text": "comprovante da Unico ME?"
+  }
+ ]
+}

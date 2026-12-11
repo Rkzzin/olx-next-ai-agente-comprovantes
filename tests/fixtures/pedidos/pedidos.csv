@@ -1,0 +1,3 @@
+id_pedido,data_hora,solicitante,email,area,texto
+PED-T001,2026-11-24 17:34,Ana Teste,ana.teste@exemplo.example,Marketing,"Bom dia!  Podem me enviar o comprovante do pix para Fornecedor Teste Ltda do 16/01? O valor foi 1.234,56."
+PED-T004,2026-11-25 09:00,Bruno Teste,bruno.teste@exemplo.example,Marketing,Sou de Marketing; mande o comprovante da Outro Teste S.A. de janeiro.

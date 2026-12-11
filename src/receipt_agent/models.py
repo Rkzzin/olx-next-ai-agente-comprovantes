@@ -119,18 +119,28 @@ class Registry:
     cost_centers: dict[str, CostCenter]
     suppliers: tuple[Supplier, ...]
     requesters: tuple[Requester, ...]
+    _by_cnpj: dict[str, Supplier] = field(init=False, repr=False, compare=False)
+    _by_email: dict[str, Requester] = field(init=False, repr=False, compare=False)
+    _by_slack: dict[str, Requester] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        # Lookups built once; the instance stays immutable for every caller.
+        object.__setattr__(self, "_by_cnpj", {s.cnpj: s for s in self.suppliers})
+        object.__setattr__(self, "_by_email", {r.email.lower(): r for r in self.requesters})
+        object.__setattr__(self, "_by_slack", {r.slack_id: r for r in self.requesters})
 
     def supplier_by_cnpj(self, cnpj: str) -> Supplier | None:
-        raise NotImplementedError
+        return self._by_cnpj.get(cnpj)
 
     def requester_by_email(self, email: str) -> Requester | None:
-        raise NotImplementedError
+        return self._by_email.get((email or "").strip().lower())
 
     def requester_by_slack(self, slack_id: str) -> Requester | None:
-        raise NotImplementedError
+        return self._by_slack.get((slack_id or "").strip())
 
     def owner_area(self, cost_center: str) -> str | None:
-        raise NotImplementedError
+        cc = self.cost_centers.get(cost_center)
+        return cc.owner_area if cc else None
 
 
 # ---------------------------------------------------------------- ingest output

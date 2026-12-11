@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Lote ref="2">
+  <Registro protocolo="PAG-2026-910001" data="10/02/26" vlr="100,00" forma="TED"><Fav cnpj="00.000.001/0001-00">Teste & Filhos Ltda</Fav><CC>CC-TST-01</CC><Conta b="001" a="0001" c="11111-1"/><Obs>A</Obs></Registro>
+  <Registro protocolo="PAG-2026-910002" data="10/02/26" vlr="200,00" forma="TED"><Fav cnpj="00.000.002/0001-00">Outro Teste S.A.</Fav><CC>CC-TST-02<Conta b="001" a="0001" c="22222-2"/><Obs>B</Obs></Registro>
+  <Registro protocolo="PAG-2026-910003" data="11/02/26" vlr="300,00" forma="PIX"><Fav cnpj="00.000.001/0001-00">Fornecedor Teste Ltda</Fav><CC>CC-TST-01</CC><Conta b="001" a="0001" c="33333-3"/><Obs>C</Obs></Registro>
+  <pagamento>
+    <protocolo>PAG-2026-910004</protocolo>
+    <dataPagamento>12/02/2026</dataPagamento>
+    <valor moeda="BRL">400,00</valor>
+    <tipo>Pix
+    <favorecido><nome>Fornecedor Teste Ltda</nome><cnpj>00.000.001/0001-00</cnpj></favorecido>
+    <centroCusto>CC-TST-01</centroCusto>
+  </pagamento>
+  <Registro protocolo="PAG-2026-910005" data="13/02/26" vlr="500,00" forma="PIX"><Fav cnpj="00.000.001/0001-00">Fornecedor Teste Ltda</Fav><CC>CC-TST-01</CC><Obs>E</Obs></Registro>
+  <Registro protocolo="PAG-
