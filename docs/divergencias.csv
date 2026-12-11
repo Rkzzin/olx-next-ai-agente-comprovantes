@@ -1,0 +1,5 @@
+id_pedido,gabarito,nosso,motivo
+PED-0622,pedir_informacao com 4 protocolos,pedir_informacao com 3 protocolos,"limite dos dados: o protocolo que falta não está na base como registro, só dentro de códigos de barras de outros registros"
+PED-4179,pedir_informacao com 5 protocolos,pedir_informacao com 4 protocolos,"limite dos dados: o protocolo que falta não está na base como registro, só dentro de códigos de barras de outros registros"
+PED-6136,pedir_informacao com 4 protocolos,pedir_informacao com 3 protocolos,"limite dos dados: o registro que falta tem a data vazia no Excel, então não cai no filtro do mês"
+PED-6330,pedir_informacao com 4 protocolos,pedir_informacao com 3 protocolos,"limite dos dados: o protocolo que falta não está na base como registro, só dentro de códigos de barras de outros registros"

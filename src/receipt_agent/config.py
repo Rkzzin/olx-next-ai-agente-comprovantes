@@ -23,6 +23,7 @@ class Paths:
     clean_base: Path = Path("outputs/base_limpa")  # comprovantes.csv, pedidos.csv; gitignored
     quality_report: Path = Path("docs/relatorio_qualidade.md")  # generated, in git
     divergences: Path = Path("docs/divergencias.csv")  # written by hand, in git
+    drift_reference: Path = Path("docs/taxas_referencia.json")  # case-base counts, `evaluate --save-reference`; in git
 
     # The run's result files follow `outputs`, so a test that moves it moves all of them.
     @property
@@ -40,3 +41,7 @@ class Paths:
     @property
     def run_summary(self) -> Path:
         return self.outputs / "run_summary.json"  # counts only; gitignored
+
+    @property
+    def quality_summary(self) -> Path:
+        return self.outputs / "qualidade.json"  # counts for the drift check; gitignored

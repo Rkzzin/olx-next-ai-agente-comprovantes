@@ -37,7 +37,7 @@ from receipt_agent.agent.suppliers import match_supplier
 from receipt_agent.cleaning import requests as clean_requests
 from receipt_agent.cleaning.clean_base import write_clean_base
 from receipt_agent.cleaning.payments import group_payments
-from receipt_agent.cleaning.quality_report import write_quality_report
+from receipt_agent.cleaning.quality_report import write_quality_report, write_quality_summary
 from receipt_agent.cleaning.receipts import clean_receipt
 from receipt_agent.config import Paths
 from receipt_agent.ingest.quality_log import QualityLog
@@ -99,6 +99,7 @@ def prepare(paths: Paths) -> CleanStage:
         "pedidos_area_declarada_diverge": sum(clean_requests.FLAG_DECLARED_AREA_DIFFERS in q.flags for q in requests),
     }
     write_quality_report(log, totals, paths.quality_report)
+    write_quality_summary(log, totals, paths.quality_summary)
     return CleanStage(registry=registry, receipts=tuple(receipts), payments=payments, requests=tuple(requests),
                       log=log, totals=totals)
 

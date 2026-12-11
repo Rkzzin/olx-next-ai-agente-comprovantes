@@ -1,0 +1,17 @@
+{
+  "defeitos": {
+    "centro_custo_ausente_ou_fora": 3028,
+    "data_ilegivel": 32,
+    "data_impossivel": 539,
+    "pagamentos_sem_fornecedor": 1303,
+    "sem_protocolo": 886,
+    "valor_invalido": 1919
+  },
+  "registros": {
+    "base_limpa": 149049,
+    "descartados": 951,
+    "encontrados": 150000,
+    "lidos": 149935,
+    "pagamentos": 147208
+  }
+}

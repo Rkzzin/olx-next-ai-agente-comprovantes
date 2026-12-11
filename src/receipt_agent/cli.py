@@ -22,7 +22,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--base", type=Path, default=Paths().base, help="pasta da base (padrão: data/base_candidato)")
     run.add_argument("--llm-fallback", action="store_true",
                      help="usa claude -p como reserva de extração (desligado na entrega)")
-    sub.add_parser("evaluate", help="confere os arquivos gerados; sai com 1 se o gate falhar")
+    ev = sub.add_parser("evaluate", help="confere os arquivos gerados; sai com 1 se o gate falhar")
+    ev.add_argument("--save-reference", action="store_true",
+                    help="grava as taxas de defeito deste run como referência de deriva (só na base do case)")
     return parser
 
 
@@ -48,6 +50,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     from receipt_agent.evaluation import gate
 
+    if args.save_reference:
+        from receipt_agent.evaluation.drift import save_reference
+
+        paths = Paths()
+        save_reference(paths.quality_summary, paths.drift_reference)
+        print(f"Referência de deriva gravada em {paths.drift_reference}.")
+        return 0
     try:
         return gate.evaluate(Paths())
     except NotImplementedError as exc:

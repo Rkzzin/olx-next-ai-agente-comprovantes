@@ -5,6 +5,7 @@ The report is versioned, so it must be deterministic and carry no base values: e
 file, sheet and line (AGENTS.md)."""
 from __future__ import annotations
 
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -174,3 +175,34 @@ def render_quality_report(log: QualityLog, totals: dict[str, int]) -> str:
 def write_quality_report(log: QualityLog, totals: dict[str, int], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render_quality_report(log, totals), encoding="utf-8")
+
+
+def quality_summary(log: QualityLog, totals: dict[str, int]) -> dict:
+    """Counts the harness compares with the reference base (data drift, ticket "Robustez para base nova").
+    Counts only, no base values. `defeitos` are numerators; `registros.lidos` (receipts) and
+    `registros.pagamentos` (payments) are the denominators."""
+    d = log.details
+    return {
+        "registros": {
+            "encontrados": totals["registros_encontrados"],
+            "lidos": totals["registros_lidos"],
+            "descartados": totals["descartados"],
+            "base_limpa": totals["registros_base_limpa"],
+            "pagamentos": totals["pagamentos"],
+        },
+        "linhas_nao_reconhecidas": d[(Flag.PROTOCOL_MALFORMED, "linha_nao_reconhecida")],
+        "defeitos": {
+            "sem_protocolo": d[(Flag.PROTOCOL_MALFORMED, "ausente")],
+            "data_ilegivel": d[(Flag.DATE_INVALID, "formato_desconhecido")],
+            "data_impossivel": d[(Flag.DATE_INVALID, "impossivel")],
+            "valor_invalido": log.counts[Flag.AMOUNT_INVALID],
+            "centro_custo_ausente_ou_fora": d[(Flag.COST_CENTER_INVALID, "ausente")]
+            + d[(Flag.COST_CENTER_INVALID, "fora_da_tabela")],
+            "pagamentos_sem_fornecedor": totals["pagamentos_sem_fornecedor"],
+        },
+    }
+
+
+def write_quality_summary(log: QualityLog, totals: dict[str, int], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(quality_summary(log, totals), indent=2, sort_keys=True) + "\n", encoding="utf-8")
