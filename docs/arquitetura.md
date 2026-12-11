@@ -62,15 +62,15 @@ Precedência no `policy.decide`: fornecedor não reconhecido -> só o fornecedor
 
 | Código | Onde é tratado | Vai para |
 | --- | --- | --- |
-| D1 XML quebrado | `xml_receipts._recover_records` | flag no registro |
-| D2 cp1252, D3 declaração errada | `txt_receipts`, `xml_receipts` | só contagem |
-| D4, D5 campos colados ou vazio extra | `txt_receipts.parse_line` | flag, ou descarte se ambíguo |
-| D6 largura fixa truncada, D7 TOTAL | `txt_receipts`, `xlsx_receipts` | descarte contado |
+| D1 XML quebrado | `xml_receipts._recover_records` | leitura registro a registro; flag só no registro com a própria tag quebrada; `&` sem escape só conta |
+| D2 cp1252 e mojibake, D3 declaração errada | `txt_receipts`, `xml_receipts`, `cleaning/receipts` (mojibake no nome) | só contagem |
+| D4, D5 campos colados ou vazio extra | `txt_receipts.parse_line` | separação única: só contagem (representação, ticket "Política de defeitos"); duas separações que diferem só num par de campos: registro mantido com o par vazio e flag D4; pior que isso: descarte |
+| D6 largura fixa truncada, D7 TOTAL | `txt_receipts`, `xlsx_receipts` | descarte contado (linha curta que ainda tem o protocolo inteiro fica) |
 | D8 cabeçalhos do Excel | `xlsx_receipts` | só contagem |
 | D9 protocolo | `normalize.normalize_protocol` | sem protocolo válido: descarte |
-| D10 data, D11 valor | `normalize.parse_date`, `parse_amount` | inválido: campo vazio + flag (data impossível nunca tem dia e mês trocados) |
-| D12 CC, D13 CNPJ | `normalize`, `payments` (CC padrão) | flag |
-| D14 nome diferente do cadastro | `payments` | flag |
+| D10 data, D11 valor | `normalize.parse_date`, `parse_amount` | inválido: campo vazio + flag (data impossível nunca tem dia e mês trocados); data válida fora de 2026: mantida + flag |
+| D12 CC, D13 CNPJ | `normalize`, `cleaning/receipts`, `payments` (CC padrão) | flag; grafia do CC (`CCFIN06`) só conta |
+| D14 nome diferente do cadastro | `cleaning/receipts` (o CNPJ identifica o fornecedor) | flag |
 | D15 forma, D16 via | `normalize` | só contagem |
 | D17 protocolo repetido | `payments.group_payments` | flag no pagamento |
 
