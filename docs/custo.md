@@ -12,7 +12,7 @@ A Batch API (resposta em até 24 h) cobra metade da entrada e da saída.
 
 ## 1. Custo do exercício
 
-**Desembolso: R$ 0.** Todo o uso de IA rodou na assinatura Claude Pro que já existia, sem chave de API e sem uso extra (ver [`uso_ia.md`](uso_ia.md)). A fração da assinatura e as horas de trabalho não entram aqui.
+**Desembolso: R$ 0.** Todo o uso de IA rodou em assinaturas que já existiam, sem chave de API e sem uso extra: o Claude no plano Pro e o ChatGPT (GPT-5.6 Sol, modo Ultra, só no double check externo) no plano do Rick (ver [`uso_ia.md`](uso_ia.md)). A fração da assinatura e as horas de trabalho não entram aqui.
 
 Se o mesmo uso fosse pago por API, pelos tokens medidos:
 
@@ -22,7 +22,8 @@ Se o mesmo uso fosse pago por API, pelos tokens medidos:
 | Teste de extração pelo LLM (1.000 pedidos, Haiku) | 21 chamadas | US$ 0,129 |
 | Teste de resposta pelo LLM (60 pedidos, Haiku) | 1 chamada | US$ 0,005 |
 | Reserva de extração ligada (300 pedidos, Haiku) | 6 chamadas | US$ 0,010 |
-| **Total** | | **US$ ~58 a 68 (R$ ~335 a 391)** |
+| Double check externo (ChatGPT, GPT-5.6 Sol no modo Ultra, 200 pedidos) | 1 conversa | não medido: a interface não mostra tokens |
+| **Total** (sem o ChatGPT) | | **US$ ~58 a 68 (R$ ~335 a 391)** |
 
 Como foi medido:
 - Desenvolvimento: tokens por sessão e modelo gravados pelo Hermes Agent no banco local (`~/.hermes/state.db`, tabela `session_model_usage`), lido em 2026-12-11 às 21h41. Opus 5.5: 883 mil tokens de saída, 120,7 milhões de leitura de cache, 3,16 milhões de escrita de cache e quase nenhuma entrada sem cache. A faixa existe porque a escrita de cache tem dois preços (5 min ou 1 h) e o registro não separa as duas. A leitura de cache é a maior parte: cada chamada relê o contexto inteiro da conversa.

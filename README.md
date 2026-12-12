@@ -70,7 +70,7 @@ Opções: `run --base <pasta>` lê a base de outro lugar; `run --llm-fallback` l
 
 **Uso de IA** ([`docs/uso_ia.md`](docs/uso_ia.md)). Ferramentas e onde entraram, prompts principais ([`docs/prompts/`](docs/prompts/)), o que a IA propôs e o que foi aceito ou rejeitado, e 7 erros da IA que pegamos.
 
-**Custo** ([`docs/custo.md`](docs/custo.md)). O exercício custou R$ 0 (assinatura que já existia); pago por API, o mesmo uso daria cerca de US$ 58 a 68. Em produção, com 8.000 pedidos por mês, o agente entregue custa US$ 0 de LLM; o custo que pesa é o tempo humano nos casos escalados e revisados.
+**Custo** ([`docs/custo.md`](docs/custo.md)). O exercício custou R$ 0 (assinaturas do Claude e do ChatGPT que já existiam); pago por API, o uso do Claude o mesmo uso daria cerca de US$ 58 a 68. Em produção, com 8.000 pedidos por mês, o agente entregue custa US$ 0 de LLM; o custo que pesa é o tempo humano nos casos escalados e revisados.
 
 ## Decisões ativas
 

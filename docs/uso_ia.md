@@ -11,9 +11,9 @@ O planejamento foi feito num repositório privado, com um ticket por decisão (p
 | Hermes Agent (agente de código open source da Nous Research) | Claude Opus 5.5 | planejamento (perguntas de decisão, tickets), perfil da base, protótipos, todo o código, testes e documentos, conferência dos números |
 | Hermes Agent | Claude Sonnet 5.5 | só a leitura do site do case, para tirar o briefing |
 | Claude Code CLI (`claude -p`) | Claude Haiku 5.5 | 3 testes do LLM dentro do agente: extração de 1.000 pedidos, resposta de 60, reserva de extração em 300 |
-| ChatGPT (interface web) | não registrado | double check externo: decidiu às cegas os 200 pedidos conferidos à mão |
+| ChatGPT (interface web) | GPT-5.6 Sol, modo Ultra | double check externo: decidiu às cegas os 200 pedidos conferidos à mão |
 
-O uso do Claude rodou na assinatura Claude Pro (login OAuth, sem chave de API); o ChatGPT foi usado uma vez, pela interface web, na conta pessoal do Rick. O agente entregue não chama LLM no caminho padrão: a reserva de extração existe atrás de `--llm-fallback` e fica desligada.
+O uso do Claude rodou na assinatura Claude Pro (login OAuth, sem chave de API); o ChatGPT foi usado uma vez, pela interface web, no plano de assinatura do Rick, também sem custo extra. O agente entregue não chama LLM no caminho padrão: a reserva de extração existe atrás de `--llm-fallback` e fica desligada.
 
 Divisão do trabalho: a IA propôs, mediu e escreveu; cada decisão foi uma pergunta ao Rick, com os fatos medidos e uma recomendação, e ele decidiu. Como a IA escreveu o código e também os testes, a defesa foi não confiar nela sozinha: o harness não importa o motor (a checagem de vazamento existe duas vezes, escrita separada), todo conferidor passou por controle negativo (erros plantados que ele precisa achar), o resultado foi reproduzido num clone limpo, 200 decisões fora do treino foram conferidas à mão e outro modelo (ChatGPT) decidiu as mesmas 200 às cegas, lendo a base original.
 
