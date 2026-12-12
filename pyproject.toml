@@ -5,7 +5,8 @@ description = "Agente que atende pedidos de comprovante de pagamento (case Next 
 requires-python = ">=3.11"
 dependencies = ["openpyxl", "lxml", "rapidfuzz"]
 
-[project.optional-dependencies]
+[dependency-groups]
+# uv instala este grupo por padrão: `uv run pytest` funciona num clone limpo
 dev = ["pytest"]
 
 [build-system]

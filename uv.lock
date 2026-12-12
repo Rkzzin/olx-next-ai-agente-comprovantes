@@ -349,7 +349,7 @@ dependencies = [
     { name = "rapidfuzz" },
 ]
 
-[package.optional-dependencies]
+[package.dev-dependencies]
 dev = [
     { name = "pytest" },
 ]
@@ -358,7 +358,8 @@ dev = [
 requires-dist = [
     { name = "lxml" },
     { name = "openpyxl" },
-    { name = "pytest", marker = "extra == 'dev'" },
     { name = "rapidfuzz" },
 ]
-provides-extras = ["dev"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest" }]
