@@ -1,8 +1,8 @@
 # Uso de IA
 
-Como a IA entrou neste trabalho, o que ela propôs, o que foi aceito ou rejeitado e por quê, e os erros dela que pegamos. O custo está em [`custo.md`](custo.md).
+Como a IA entrou neste trabalho, o que ela propôs, o que foi aceito ou rejeitado e por quê, os erros dela que pegamos e o que foi revisado à mão. O custo está em [`custo.md`](custo.md).
 
-O planejamento foi feito num repositório privado, com um ticket por decisão (pergunta, fatos medidos, resposta e resolução). Aqui as decisões aparecem resumidas por texto; o histórico pode ser mostrado se pedirem.
+O planejamento foi feito num repositório privado, com um ticket por decisão (pergunta, fatos medidos, resposta e resolução). Aqui as decisões aparecem resumidas por tema; a lista completa, em ordem, está em [`historico_decisoes.md`](historico_decisoes.md), e os tickets podem ser mostrados se pedirem.
 
 ## 1. Ferramentas e onde entraram
 
@@ -53,3 +53,11 @@ Divisão do trabalho: a IA propôs, mediu e escreveu; cada decisão foi uma perg
 5. **Texto errado na justificativa.** "Dois pagamentos diferentes" saía com até 7 candidatos. O harness não mede texto; quem pegou foi o Rick, na amostra conferida. Correção: "Múltiplos" com mais de 2.
 6. **Documento contra a política.** O rascunho de [`arquitetura.md`](arquitetura.md) mandava marcar no registro dois defeitos (campo vazio extra e campos colados) que a política decidida trata como correção de representação. Pego no build, que seguiu a política; o documento foi corrigido.
 7. **Conferência com ponto cego.** Os cartões da conferência à mão foram montados pela IA a partir da base limpa, então a busca "independente" de cada cartão herdou o mesmo ponto cego da limpeza: no PED-5951 o cartão não mostrou o registro danificado, e a decisão (escalar) foi conferida sem ver o porquê. Quem mostrou foi o double check do ChatGPT, que lê a base original. Lição: numa próxima conferência, a busca do cartão lê os arquivos brutos.
+
+## 5. O que foi revisado à mão
+
+- **Cada decisão de desenho.** Nenhuma regra entrou só porque a IA propôs: cada uma virou uma pergunta ao Rick, com os fatos medidos e uma recomendação, e ele decidiu. A lista em ordem está em [`historico_decisoes.md`](historico_decisoes.md).
+- **Regras com exemplos reais.** As regras de busca (grafia do fornecedor, valor aproximado, 2ª via) só foram aprovadas depois de o Rick ver um caso real por regra; foi assim que apareceram o fornecedor trocado e o defeito que não existia (erros 1 e 2 acima).
+- **200 decisões fora do treino**, sorteadas (80 enviar, 60 escalar, 60 pedir_informacao), conferidas pelo Rick em cartões com o pedido, o registro e a regra aplicada: 200 de 200 certas. Foi nessa leitura que ele achou o texto errado da justificativa (erro 5) e as observações que viraram riscos e próximos passos no README.
+- **A discordância do segundo modelo.** O PED-5951 foi decidido pelo Rick depois de ver o registro danificado (seção 3).
+- **Apresentação.** O roteiro dos slides passou por um conselho de 5 revisores de IA, e o Rick escolheu quais das propostas aceitar.

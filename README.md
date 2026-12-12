@@ -2,7 +2,7 @@
 
 Agente que lê os pedidos de comprovante de pagamento feitos ao financeiro (CSV, Slack e e-mail), procura o pagamento nos 175 arquivos de comprovantes e decide, para cada pedido, `enviar`, `pedir_informacao` ou `escalar`, seguindo as 6 regras da política. Leitura, busca e regras ficam em código; o texto do pedido é tratado como entrada não confiável, e o caminho padrão não chama LLM.
 
-**Resultado: [`outputs/predicoes.csv`](outputs/predicoes.csv)** (os 7.800 pedidos de avaliação). Os 200 do treino ficam à parte, em [`outputs/predicoes_treino.csv`](outputs/predicoes_treino.csv). A coluna `justificativa` corresponde à coluna `motivo` de `treino/respostas_treino.csv`.
+**Resultado: [`outputs/predicoes.csv`](outputs/predicoes.csv)** (os 7.800 pedidos de avaliação). Os 200 do treino ficam à parte, em [`outputs/predicoes_treino.csv`](outputs/predicoes_treino.csv). Os nomes das colunas seguem, por convenção, o CSV de treino e o README da base, todos em minúsculas (`id_pedido,acao,protocolo,arquivo,justificativa,resposta_rascunho`); o site escreve `Id_pedido`, `Protocolo`, `Arquivo` e `Justificativa`, mas pede o arquivo "conforme o padrão do CSV de treino". A coluna `justificativa` corresponde à coluna `motivo` do treino.
 
 ## Resultados medidos
 
@@ -22,7 +22,7 @@ Agente que lê os pedidos de comprovante de pagamento feitos ao financeiro (CSV,
 
 ## Como rodar do zero
 
-Precisa de Python 3.11 ou mais novo e de [uv](https://docs.astral.sh/uv/). A base do case não está no repositório: descompacte `base_candidato.zip` dentro de `data/`, o que cria `data/base_candidato/`.
+Precisa de Python 3.11 ou mais novo e de [uv](https://docs.astral.sh/uv/). A base do case não está no repositório: descompacte `base_candidato.zip` dentro de `data/`, o que cria `data/base_candidato/` (estrutura esperada em [`data/README.md`](data/README.md)).
 
 ```bash
 git clone https://github.com/Rkzzin/olx-next-ai-agente-comprovantes.git
@@ -47,14 +47,14 @@ Opções: `run --base <pasta>` lê a base de outro lugar; `run --llm-fallback` l
 
 | Pasta | Parte do fluxo | O que tem |
 | --- | --- | --- |
-| `src/receipt_agent/ingest/` | entrada | leitura de cada formato como veio: XML, TXT (3 layouts) e XLSX dos comprovantes; CSV, Slack e e-mail dos pedidos; cadastro de centros de custo |
+| `data/` | dados de entrada | a base do case, fora do git; só o [`README`](data/README.md) da pasta é versionado |
+| `src/receipt_agent/ingest/` | leitura da entrada | leitura de cada formato como veio: XML, TXT (3 layouts) e XLSX dos comprovantes; CSV, Slack e e-mail dos pedidos; cadastro de centros de custo |
 | `src/receipt_agent/cleaning/` | tratamento | normalização campo a campo, base limpa, relatório de qualidade |
 | `src/receipt_agent/agent/` | agente | leitura do pedido, busca, política em código, justificativa e resposta, segunda trava, reserva `claude -p` |
 | `src/receipt_agent/evaluation/` | avaliação | harness e gate de entrega, lendo só os arquivos gravados |
 | `tests/` | testes | testes automatizados com fixtures sintéticas escritas à mão |
 | `outputs/` | resultados | predições (no git) e saídas com dados da base (fora do git) |
 | `docs/` | documentação | arquitetura, qualidade, uso de IA, custo, divergências e prompts |
-| `data/` | base do case | fora do git |
 
 `pipeline.py` orquestra as etapas, `cli.py` tem os comandos e `config.py` os caminhos e as constantes de cada regra. Os termos do domínio estão em [`GLOSSARY.md`](GLOSSARY.md); as regras para agentes de código que mexem no repositório, em [`AGENTS.md`](AGENTS.md).
 
@@ -68,7 +68,7 @@ Opções: `run --base <pasta>` lê a base de outro lugar; `run --llm-fallback` l
 
 **Robustez para uma base nova.** O que vem do dicionário de layouts e o formato do protocolo (`PAG-AAAA-NNNNNN`) é contrato. O que só foi observado nesta base (cabeçalhos do Excel, formatos de data, grafias da forma de pagamento, assinatura de e-mail) é lista, e uma variante nova vira uma linha na lista mais um teste. Uma aba com protocolos e cabeçalho não reconhecido para o `run` com erro claro. Datas valem numa janela de 5 anos até o pedido mais recente (prazo de guarda de comprovantes, CTN arts. 195 e 174); fora dela, a data é mantida com flag. O `evaluate` compara as taxas de defeito com as desta base e avisa quando derivam.
 
-**Uso de IA** ([`docs/uso_ia.md`](docs/uso_ia.md)). Ferramentas e onde entraram, prompts principais ([`docs/prompts/`](docs/prompts/)), o que a IA propôs e o que foi aceito ou rejeitado, e 7 erros da IA que pegamos.
+**Uso de IA** ([`docs/uso_ia.md`](docs/uso_ia.md)). Ferramentas e onde entraram, prompts principais ([`docs/prompts/`](docs/prompts/)), o que a IA propôs e o que foi aceito ou rejeitado, 7 erros da IA que pegamos e o que foi revisado à mão. As decisões, em ordem, estão em [`docs/historico_decisoes.md`](docs/historico_decisoes.md).
 
 **Custo** ([`docs/custo.md`](docs/custo.md)). O exercício custou R$ 0 (assinaturas do Claude e do ChatGPT que já existiam); pago por API, o uso do Claude daria cerca de US$ 83 a 98. Em produção, com 8.000 pedidos por mês, o agente entregue custa US$ 0 de LLM; o custo que pesa é o tempo humano nos casos escalados e revisados.
 
