@@ -18,15 +18,15 @@ Se o mesmo uso fosse pago por API, pelos tokens medidos:
 
 | Uso | Medido | Equivalente de API |
 | --- | --- | --- |
-| Desenvolvimento (Hermes Agent, Opus 5.5 e um pouco de Sonnet 5.5) | 16 sessões de 10 e 11/12, 827 chamadas | US$ 58,23 a 67,88 (R$ 334 a 390) |
+| Desenvolvimento (Hermes Agent, Opus 5.5 e um pouco de Sonnet 5.5) | 30 sessões de 10 a 12/12 (19 de trabalho e 11 subagentes da revisão da apresentação), 1.125 chamadas | US$ 83,09 a 97,66 (R$ 477 a 561) |
 | Teste de extração pelo LLM (1.000 pedidos, Haiku) | 21 chamadas | US$ 0,129 |
 | Teste de resposta pelo LLM (60 pedidos, Haiku) | 1 chamada | US$ 0,005 |
 | Reserva de extração ligada (300 pedidos, Haiku) | 6 chamadas | US$ 0,010 |
 | Double check externo (ChatGPT, GPT-5.6 Sol no modo Ultra, 200 pedidos) | 1 conversa | não medido: a interface não mostra tokens |
-| **Total** (sem o ChatGPT) | | **US$ ~58 a 68 (R$ ~335 a 391)** |
+| **Total** (sem o ChatGPT) | | **US$ ~83 a 98 (R$ ~478 a 561)** |
 
 Como foi medido:
-- Desenvolvimento: tokens por sessão e modelo gravados pelo Hermes Agent no banco local (`~/.hermes/state.db`, tabela `session_model_usage`), lido em 2026-12-11 às 21h41. Opus 5.5: 883 mil tokens de saída, 120,7 milhões de leitura de cache, 3,16 milhões de escrita de cache e quase nenhuma entrada sem cache. A faixa existe porque a escrita de cache tem dois preços (5 min ou 1 h) e o registro não separa as duas. A leitura de cache é a maior parte: cada chamada relê o contexto inteiro da conversa.
+- Desenvolvimento: tokens por sessão e modelo gravados pelo Hermes Agent no banco local (`~/.hermes/state.db`, tabela `session_model_usage`), lido em 2026-12-12 às 15h33 pelo `scripts/custo_dev.py` do repositório de planejamento; as sessões de entrega no domingo não entram. Opus 5.5: 1.257 mil tokens de saída, 166,6 milhões de leitura de cache, 4,81 milhões de escrita de cache e quase nenhuma entrada sem cache. A faixa existe porque a escrita de cache tem dois preços (5 min ou 1 h) e o registro não separa as duas. A leitura de cache é a maior parte: cada chamada relê o contexto inteiro da conversa.
 - Testes: `total_cost_usd` devolvido pelo `claude -p --output-format json`, que já é o equivalente de API. Conferência no teste de extração: os tokens dele pelo preço do Haiku 5.5 (escrita de cache de 1 h) dão US$ 0,1294, o mesmo valor.
 
 ## 2. Custo em produção
