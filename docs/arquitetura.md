@@ -1,8 +1,36 @@
-# Arquitetura (rascunho do desenho do código)
+# Arquitetura
 
-Rascunho para o ticket "Desenho do código: módulos, tipos e fluxo do run". O esqueleto em `src/receipt_agent/` tem só tipos e assinaturas; a lógica entra nos tickets de build.
+Primeiro as decisões (por que cada componente, o que foi descartado e onde entra o humano); depois o desenho do código que as implementa.
 
-## Fluxo
+## Decisões
+
+| Componente | Por que existe |
+| --- | --- |
+| Leitura (`ingest`) separada da higienização (`cleaning`) | a leitura só decodifica cada formato como veio, com arquivo e linha; toda correção fica num lugar só e entra no relatório de qualidade |
+| Base limpa em CSV (`outputs/base_limpa/`) | auditoria, relatório e depuração de uma decisão errada; é saída, recriada a cada rodada, nunca lida de volta como fonte |
+| Leitura do pedido por parser em código | testado contra o LLM (Haiku) em 1.000 pedidos: empate (1.000 de 1.000 campos iguais, 199/200 no treino nos dois), e o parser roda em segundos sem custo |
+| Política (regras 1 a 6) em código | a decisão não pode depender do texto do pedido, que é entrada não confiável; regra em código é testável e não sofre injeção |
+| Resposta por modelo de texto | número inventado ou dado exposto na resposta é tão grave quanto um envio indevido; o LLM testado em 60 pedidos perdeu o motivo no escalar e no pedir |
+| Segunda trava | um verificador escrito à parte refaz permissão, folha, protocolo e vazamento de cada linha pronta; se discordar, a linha vira escalar |
+| Harness (`evaluation`) que não importa o motor | confere os arquivos gravados com código independente, para que um erro do motor não se repita no conferidor |
+| Reserva de extração por `claude -p` | só para os pedidos em que o parser não acha fornecedor nem folha; atrás de `--llm-fallback`, desligada na entrega (mudou 0 decisões em 300 pedidos) |
+
+Alternativas descartadas:
+- **LLM decidindo tudo**: 150 mil registros não cabem num prompt, a resposta não é determinística e o modelo pode inventar um protocolo.
+- **Busca por embeddings (RAG)**: o casamento é por campo exato (fornecedor, data, valor); a busca aproximada de nome já trocou um fornecedor por outro no protótipo.
+- **Modelo local**: a máquina de desenvolvimento não tem CUDA, e o agente não precisa de modelo.
+- **Regras dentro do prompt**: ficariam expostas a injeção no texto do pedido.
+
+Onde entra o humano:
+- todo `escalar` vai a um analista do financeiro (1.950 dos 7.800);
+- `pedir_informacao` volta ao solicitante, e a resposta dele chega como pedido novo;
+- `enviar` limpo sai sozinho;
+- `enviar` com sinal fraco (nome com erro de grafia ou parcial, valor aproximado, CC padrão, favorecido diferente do cadastro) vai para `outputs/fila_revisao.csv` e, em produção, um humano aprova antes do envio (507 nos 8.000). No `predicoes.csv` eles seguem `enviar`, como no gabarito do treino;
+- no começo da produção um humano aprova todo `enviar`, até o critério de saída da apresentação ser atingido.
+
+## Desenho do código
+
+### Fluxo
 
 ```
 Pedidos + Comprovantes
@@ -15,7 +43,7 @@ Pedidos + Comprovantes
 
 Cada etapa conversa com a seguinte por tipos imutáveis de `models.py`. Nenhuma etapa lê arquivo cru depois do ingest, e nada lê a base limpa de volta durante o run.
 
-## Tipos (models.py)
+### Tipos (models.py)
 
 | Etapa | Tipo | O que é |
 | --- | --- | --- |
@@ -29,7 +57,7 @@ Cada etapa conversa com a seguinte por tipos imutáveis de `models.py`. Nenhuma 
 
 Códigos: `Flag` (D1 a D17), `Action`, `Reason` (12 motivos, cada um com a frase do treino), `WeakSignal` (5 sinais fracos), `MatchKind` (precedência do fornecedor).
 
-## Módulos e dono de cada um
+### Módulos e dono de cada um
 
 | Módulo | Faz | Build |
 | --- | --- | --- |
@@ -45,7 +73,7 @@ Códigos: `Flag` (D1 a D17), `Action`, `Reason` (12 motivos, cada um com a frase
 | `evaluation/*` | contrato, regras no arquivo gravado, treino, diff, injeção, gate | harness |
 | `pipeline.py`, `cli.py`, `config.py` | orquestração, comandos, caminhos e constantes | primeiro build que precisar |
 
-## Onde mora cada regra
+### Onde mora cada regra
 
 | Regra | Onde |
 | --- | --- |
@@ -66,7 +94,7 @@ Leitura do pedido (`extract.py`), pontos que não vêm do protótipo:
 
 Segunda trava (`second_lock.py`): relê o solicitante no cadastro, refaz o CC efetivo a partir dos registros e confere folha e área sem chamar `policy.py`; com a linha pronta, confere protocolo, arquivo e vazamento (outro protocolo, conta `NNN/NNNN/N`, 5 ou mais dígitos seguidos, conta ou código de barras do próprio pagamento). Motivo do rebaixamento em `Decision.lock_reasons`.
 
-## Onde mora cada flag
+### Onde mora cada flag
 
 | Código | Onde é tratado | Vai para |
 | --- | --- | --- |
@@ -84,11 +112,11 @@ Segunda trava (`second_lock.py`): relê o solicitante no cadastro, refaz o CC ef
 
 Regra das flags: o registro só leva flag quando quem lê a base limpa precisa saber (campo recuperado, esvaziado, substituído ou diferente do cadastro). Correção de representação só conta no relatório.
 
-## Sequência do `run`
+### Sequência do `run`
 
 Ver o docstring de `pipeline.py` (10 passos). Ponto de atenção: a segunda trava roda depois do texto (`output.to_row`), porque ela confere também se a resposta vaza conta, código de barras ou outro protocolo. Se rebaixar, a linha é refeita como escalar.
 
-## Texto e saídas
+### Texto e saídas
 
 - `justificativa`: a frase do treino de cada `Reason` (`wording.JUSTIFICATION`), com área e CC só no escalar por área, como no treino. Motivos que o treino não mostra (fornecedor fora do cadastro usa a mesma frase de "nenhum comprovante"; segunda trava; nome de uma palavra; escalar por área sem CC) ganham frase no mesmo estilo.
 - `resposta_rascunho`: modelo de texto em código, uma linha, até 5 frases. Enviar cita fornecedor, data, valor (`R$ 12.345,67`, sempre com separador de milhar), forma, conta só com os 4 últimos dígitos (`final 7890`) e o protocolo; boleto sem código de barras. Pedir diz o que falta (data exata, valor ou nome completo) sem listar os outros pagamentos. Escalar avisa que o financeiro vai retornar e não dá nenhum dado do pagamento, porque o solicitante pode não ter permissão. Nada do texto do pedido entra na resposta.
@@ -97,10 +125,10 @@ Ver o docstring de `pipeline.py` (10 passos). Ponto de atenção: a segunda trav
 - `outputs/run_summary.json` (fora do git): só contagens (por ação, por motivo, rebaixados e motivos, fila, reserva LLM, totais da base).
 - Reserva de extração (`--llm-fallback`, desligada na entrega): só os pedidos sem fornecedor e sem folha vão ao `claude -p` (Haiku, lotes de 50, sem ferramentas, sem MCP, prompt de sistema próprio, texto pelo stdin). O trecho devolvido só vale se estiver literalmente no texto do pedido e passa pelo mesmo `match_supplier`. Lote com falha fica com o resultado do parser (escalar). O `run_summary.json` registra chamadas, trechos, rejeitados, decisões alteradas (contra a decisão só do parser), custo e tempo.
 
-## Harness independente
+### Harness independente
 
 `evaluation/` lê os CSVs gravados e a base limpa, sem importar `agent/`. A exceção é `injection.py`, que precisa rodar o motor com as frases injetadas (em memória, nada gravado). A checagem de vazamento existe duas vezes de propósito (`second_lock.leaks` e `rules_check`), escrita separada.
 
-## Testes
+### Testes
 
 Um arquivo por módulo em `tests/` (a lista com o que cada um cobre está no docstring de cada arquivo), fixtures sintéticas em `tests/fixtures/` e builders em `conftest.py`. O XLSX de teste é gerado no `conftest.py`, não versionado. A integração com a base real pula sem `data/base_candidato/`.
