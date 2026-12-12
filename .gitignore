@@ -1,6 +1,6 @@
-# Base do case: nunca versionar (briefing proíbe republicar)
-data/
-/data
+# Base do case: nunca versionar (briefing proíbe republicar); só o README da pasta entra
+/data/*
+!/data/README.md
 *.zip
 # Saídas geradas: só o que é entregável entra no git
 outputs/*
