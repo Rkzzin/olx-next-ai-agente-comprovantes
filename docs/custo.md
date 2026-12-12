@@ -26,7 +26,7 @@ Se o mesmo uso fosse pago por API, pelos tokens medidos:
 | **Total** (sem o ChatGPT) | | **US$ ~83 a 98 (R$ ~478 a 561)** |
 
 Como foi medido:
-- Desenvolvimento: tokens por sessão e modelo gravados pelo Hermes Agent no banco local (`~/.hermes/state.db`, tabela `session_model_usage`), lido em 2026-12-12 às 15h33 pelo `scripts/custo_dev.py` do repositório de planejamento; as sessões de entrega no domingo não entram. Opus 5.5: 1.257 mil tokens de saída, 166,6 milhões de leitura de cache, 4,81 milhões de escrita de cache e quase nenhuma entrada sem cache. A faixa existe porque a escrita de cache tem dois preços (5 min ou 1 h) e o registro não separa as duas. A leitura de cache é a maior parte: cada chamada relê o contexto inteiro da conversa.
+- Desenvolvimento: tokens por sessão e modelo gravados pelo Hermes Agent no banco local (`~/.hermes/state.db`, tabela `session_model_usage`), lido em 2026-12-12 às 15h33 pelo `scripts/custo_dev.py` do repositório de planejamento; as sessões de entrega no domingo não entram. Opus 5.5: 1,26 milhão de tokens de saída, 166,6 milhões de leitura de cache, 4,81 milhões de escrita de cache e quase nenhuma entrada sem cache. A faixa existe porque a escrita de cache tem dois preços (5 min ou 1 h) e o registro não separa as duas. A leitura de cache é a maior parte: cada chamada relê o contexto inteiro da conversa.
 - Testes: `total_cost_usd` devolvido pelo `claude -p --output-format json`, que já é o equivalente de API. Conferência no teste de extração: os tokens dele pelo preço do Haiku 5.5 (escrita de cache de 1 h) dão US$ 0,1294, o mesmo valor.
 
 ## 2. Custo em produção
