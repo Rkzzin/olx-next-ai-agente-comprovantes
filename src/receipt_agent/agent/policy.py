@@ -5,10 +5,12 @@
      (ESCALATE_NOT_FOUND when the supplier has no payment at all, rule 5)
   c. no candidate                                      -> ESCALATE_NOT_FOUND          (rule 5)
   d. more than one protocol                            -> ASK_MULTIPLE + list         (rule 3)
-  e. one protocol, one-word supplier name              -> ASK_FULL_NAME               (Matching)
-  f. one protocol, payroll CC                          -> SEND_PAYROLL / ESCALATE_PAYROLL (rule 1)
-  g. one protocol, requester area != CC owner          -> ESCALATE_AREA               (rule 2)
-  h. otherwise                                         -> SEND_* with weak signals
+  e. one protocol, payroll CC, area not RH/Finanças    -> ESCALATE_PAYROLL            (rule 1)
+  f. one protocol, not payroll, area != CC owner       -> ESCALATE_AREA               (rule 2)
+  g. one protocol, one-word supplier name              -> ASK_FULL_NAME               (Matching)
+  h. otherwise                                         -> SEND_PAYROLL / SEND_* with weak signals
+Permission (e, f) comes before the one-word question: asking someone who may not receive the receipt
+for the full name only delays the escalation.
 The requester area always comes from the registry.
 """
 from __future__ import annotations
@@ -38,9 +40,6 @@ def decide(request: Request, fields: RequestFields, candidates: list[Payment], r
     if len(candidates) > 1:
         return Decision(rid, Action.ASK, Reason.ASK_MULTIPLE, requester_area=area,
                         candidates=tuple(sorted(p.protocol for p in candidates)), missing=_missing(fields))
-    if fields.supplier.kind == MatchKind.PARTIAL_ONE_WORD:
-        return Decision(rid, Action.ASK, Reason.ASK_FULL_NAME, requester_area=area, missing=("nome completo",))
-
     payment = candidates[0]
     cc = payment.effective_cost_center
     owner = registry.owner_area(cc) if cc else None
@@ -50,11 +49,15 @@ def decide(request: Request, fields: RequestFields, candidates: list[Payment], r
         return Decision(rid, action, reason, payment=payment, requester_area=area, cost_center=cc,
                         cost_center_owner=owner, weak_signals=signals if action == Action.SEND else frozenset())
 
-    if cc == PAYROLL_COST_CENTER:
-        return one(Action.SEND, Reason.SEND_PAYROLL) if area in PAYROLL_AREAS else one(Action.ESCALATE,
-                                                                                        Reason.ESCALATE_PAYROLL)
-    if area is None or owner is None or area != owner:
+    payroll = cc == PAYROLL_COST_CENTER
+    if payroll and area not in PAYROLL_AREAS:
+        return one(Action.ESCALATE, Reason.ESCALATE_PAYROLL)
+    if not payroll and (area is None or owner is None or area != owner):
         return one(Action.ESCALATE, Reason.ESCALATE_AREA)
+    if fields.supplier.kind == MatchKind.PARTIAL_ONE_WORD:
+        return Decision(rid, Action.ASK, Reason.ASK_FULL_NAME, requester_area=area, missing=("nome completo",))
+    if payroll:
+        return one(Action.SEND, Reason.SEND_PAYROLL)
 
     if signals & {WeakSignal.NAME_TYPO, WeakSignal.APPROX_AMOUNT}:
         return one(Action.SEND, Reason.SEND_WEAK_MATCH)

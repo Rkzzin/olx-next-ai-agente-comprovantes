@@ -65,6 +65,18 @@ def test_e_one_word_name_never_sends():
     assert d.payment is None
 
 
+def test_e_one_word_name_checks_permission_first():
+    other = make_payment(supplier="Outro Teste S.A.", cost_center="CC-TST-02")  # owned by Jurídico
+    d = decide(request("Marketing"), fields(kind=MatchKind.PARTIAL_ONE_WORD, suppliers=("Outro Teste S.A.",)),
+               [other], REG)
+    assert (d.action, d.reason) == (Action.ESCALATE, Reason.ESCALATE_AREA)
+    folha = make_payment(cost_center="CC-RH-02")
+    no = decide(request("Marketing"), fields(kind=MatchKind.PARTIAL_ONE_WORD), [folha], REG)
+    assert (no.action, no.reason) == (Action.ESCALATE, Reason.ESCALATE_PAYROLL)
+    ask = decide(request("RH"), fields(kind=MatchKind.PARTIAL_ONE_WORD), [folha], REG)
+    assert (ask.action, ask.reason) == (Action.ASK, Reason.ASK_FULL_NAME)  # never a payroll send on one word
+
+
 def test_f_payroll_only_for_rh_and_financas():
     folha = make_payment(supplier=None, cost_center="CC-RH-02")
     f = fields(kind=MatchKind.NONE, suppliers=(), payroll=True, date=None, month=3, amount=None)
@@ -85,6 +97,15 @@ def test_g_area_must_own_the_cost_center():
     d = decide(request("Marketing"), fields(suppliers=("Outro Teste S.A.",)), [p], REG)
     assert (d.action, d.reason) == (Action.ESCALATE, Reason.ESCALATE_AREA)
     assert (d.requester_area, d.cost_center, d.cost_center_owner, d.payment) == ("Marketing", "CC-TST-02", "Jurídico", p)
+
+
+def test_g_default_cost_center_of_another_area_escalates():
+    # the receipt has no CC; the supplier's default (CC-TST-02, Jurídico) is the one that counts (rule 2)
+    p = make_payment(supplier="Outro Teste S.A.", cost_center="CC-TST-02", defaulted=True)
+    d = decide(request("Marketing"), fields(suppliers=("Outro Teste S.A.",)), [p], REG)
+    assert (d.action, d.reason, d.cost_center) == (Action.ESCALATE, Reason.ESCALATE_AREA, "CC-TST-02")
+    ok = decide(request("Jurídico"), fields(suppliers=("Outro Teste S.A.",)), [p], REG)
+    assert ok.action == Action.SEND and WeakSignal.DEFAULT_COST_CENTER in ok.weak_signals
 
 
 def test_g_payment_without_any_cost_center_escalates():
