@@ -30,6 +30,7 @@ _ANY_PROTOCOL = re.compile(r"PAG-?(\d{4})-?(\d{6})", re.I)
 _ACCOUNT_SHAPE = re.compile(r"\d{3}\s*/\s*\d{4}\s*/\s*\d")
 _DIGIT_RUN = re.compile(r"\d(?:[ .]?\d){4,}")  # 5+ digits, also when split by a space or a dot...
 _NUMBER_OK = re.compile(r"^\d{1,3}(?:\.\d{3})+$")  # ...except an amount with thousands separators (12.345)
+_ACCOUNT_TAIL = re.compile(r"\d{4,}-\d(?!\d)")  # 5+ account digits split by the check digit (2345-6)
 MIN_SECRET_DIGITS = 5  # the last 4 digits of an account may be shown (rule 4)
 
 
@@ -77,6 +78,7 @@ def leaks(text: str, allowed: set[str], secrets: set[str]) -> list[str]:
     if _ACCOUNT_SHAPE.search(rest):
         found.append("regra 4: conta no formato banco/agência/conta")
     runs = [m[0] for m in _DIGIT_RUN.finditer(rest) if not _NUMBER_OK.match(m[0])]
+    runs += [m[0] for m in _ACCOUNT_TAIL.finditer(rest)]
     if runs:
         found.append(f"regra 4: sequência de {max(len(_digits(r)) for r in runs)} dígitos")
     text_digits = _digits(rest)

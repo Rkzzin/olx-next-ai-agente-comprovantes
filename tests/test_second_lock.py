@@ -27,7 +27,7 @@ def send(payment=PAY, area="Marketing"):
     return Decision("PED-T", Action.SEND, Reason.SEND_UNIQUE, payment=payment, requester_area=area)
 
 
-def row(payment=PAY, reply="Segue o comprovante do pagamento de R$ 100,00 em 10/03/2026, conta final 2345-6."):
+def row(payment=PAY, reply="Segue o comprovante do pagamento de R$ 100,00 em 10/03/2026, conta final 3456."):
     return PredictionRow("PED-T", "enviar", payment.protocol, payment.chosen.source.file, "Pagamento único.", reply)
 
 
@@ -64,6 +64,16 @@ def test_protocol_must_exist_in_the_index():
     assert demoted(send(ghost)) == ("protocolo_fora_do_indice",)
 
 
+def test_default_cost_center_is_rechecked():
+    # no CC on the receipt: the lock re-derives the supplier default (CC-TST-02, Jurídico) and checks the area
+    p = make_payment("PAG-2026-000004", supplier="Outro Teste S.A.", cost_center="CC-TST-02", defaulted=True)
+    idx = PaymentIndex({p.protocol: p})
+    out = recheck(send(p), None, request("Marketing"), idx, REG)
+    assert (out.action, out.lock_reasons) == (Action.ESCALATE, ("area",))
+    ok = send(p, area="Jurídico")
+    assert recheck(ok, None, request("Jurídico"), idx, REG) is ok
+
+
 def test_payment_without_cost_center():
     orphan = make_payment("PAG-2026-000003", supplier=None, cost_center=None)
     idx = PaymentIndex({orphan.protocol: orphan})
@@ -82,6 +92,8 @@ def test_row_must_carry_the_same_protocol_and_file():
 
 @pytest.mark.parametrize("reply, reason", [
     ("Conta 001/0001/12345-6.", "conta"),
+    ("Conta final 2345-6.", "conta"),  # 5 digits split by the check digit
+    ("Conta final 12345-6.", "conta"),
     ("Código 11112222333344445555.", "digitos"),
     ("Também há o PAG-2026-000002.", "outro_protocolo"),
 ])
@@ -94,3 +106,5 @@ def test_leaks_patterns():
     assert leaks("PAG-2026-000001 e PAG2026000002", "PAG-2026-000001") == ["outro_protocolo"]
     assert leaks("valor 12345,67", None) == ["digitos"]
     assert leaks("conta 341/1234/5678-9", None) == ["conta"]
+    assert leaks("conta final 5678-9", None) == ["conta"]
+    assert leaks("em 2026-03-10, conta final 6789", None) == []  # ISO date and 4 digits stay allowed

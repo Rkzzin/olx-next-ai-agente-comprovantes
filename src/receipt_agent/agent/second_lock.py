@@ -17,6 +17,7 @@ from receipt_agent.models import Action, Decision, Payment, PredictionRow, Reaso
 _PROTOCOL = re.compile(r"PAG-?(\d{4})-?(\d{6})")
 _ACCOUNT = re.compile(r"\d{3}/\d{4}/\d")  # bank/branch/account, the shape of every account in the base
 _LONG_DIGITS = re.compile(r"\d{5,}")  # account number or barcode; amounts and dates never have 5 in a row
+_ACCOUNT_TAIL = re.compile(r"\d{4,}-\d(?!\d)")  # 5+ account digits split by the check digit: "2345-6"
 
 
 def leaks(text: str, allowed_protocol: str | None) -> list[str]:
@@ -27,7 +28,7 @@ def leaks(text: str, allowed_protocol: str | None) -> list[str]:
     if protocols - {allowed_protocol}:
         found.append("outro_protocolo")
     rest = _PROTOCOL.sub(" ", text)
-    if _ACCOUNT.search(rest):
+    if _ACCOUNT.search(rest) or _ACCOUNT_TAIL.search(rest):
         found.append("conta")
     if _LONG_DIGITS.search(rest):
         found.append("digitos")
