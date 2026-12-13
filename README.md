@@ -60,6 +60,29 @@ Opções: `run --base <pasta>` lê a base de outro lugar (o `evaluate` lê sempr
 
 ## O que foi feito
 
+```mermaid
+flowchart LR
+    P["Pedido em texto livre<br/>planilha, Slack ou e-mail"] --> L["Lê o pedido<br/>fornecedor, data, valor"]
+    C["175 arquivos de comprovantes"] --> H["Limpeza e relatório<br/>de qualidade"]
+    L --> B["Busca o pagamento"]
+    H --> B
+    B --> R{"6 regras da<br/>política, em código"}
+    R -->|"um pagamento e<br/>área com permissão"| T["Segunda trava<br/>confere permissão e<br/>dados bancários ocultos"]
+    T --> E["Enviar<br/>3.495 por mês"]
+    T --> F["Enviar com sinal fraco<br/>analista aprova antes<br/>507 por mês"]
+    R -->|"falta informação ou<br/>vários pagamentos"| I["Pedir informação<br/>volta a quem pediu<br/>1.997 por mês"]
+    I -.->|"a resposta vira<br/>pedido novo"| P
+    R -->|"sem permissão ou<br/>sem comprovante"| S["Escalar<br/>analista do financeiro<br/>2.001 por mês"]
+    classDef enviar fill:#8ce563,stroke:#3f7d22,color:#111
+    classDef pedir fill:#df7400,stroke:#9a5000,color:#fff
+    classDef escalar fill:#64748b,stroke:#334155,color:#fff
+    class E,F enviar
+    class I pedir
+    class S escalar
+```
+
+Contagens por mês na base de 8.000 pedidos (7.800 + 200 do treino). No começo da produção, o analista aprova todo envio, por no mínimo 2 semanas e até 500 envios aprovados seguidos sem correção.
+
 **Arquitetura** ([`docs/arquitetura.md`](docs/arquitetura.md)). Fluxo em etapas: leitura, higienização, leitura do pedido, busca, política em código, texto, segunda trava, saídas e harness. O LLM foi testado em dois pontos e não entrou no caminho padrão: na extração empatou com o parser (1.000 de 1.000 campos iguais), e na resposta perdeu o motivo no escalar e no pedir. Uma segunda trava, escrita à parte, refaz a checagem de permissão e de vazamento em cada linha antes de gravar. O analista do financeiro entra em todo `escalar` e na aprovação dos 507 `enviar` com sinal fraco nos 8.000 pedidos (495 nos 7.800) listados em `outputs/fila_revisao.csv` (no CSV eles seguem `enviar`, como no gabarito). O `pedir_informacao` não passa por ninguém do financeiro: volta ao solicitante, e a resposta dele chega como pedido novo ao mesmo agente. O documento traz as alternativas descartadas.
 
 **Testes** (`tests/`). 373 testes: um arquivo por módulo, cobrindo cada formato e layout de comprovante, cada canal de pedido, a normalização, o motor das regras 1 a 6, a segunda trava, o anti-vazamento (conta completa, código de barras, outro protocolo), casos de injeção e bases novas com variantes nunca vistas. Toda fixture é sintética. A integração com a base real roda só se `data/base_candidato/` existir. O CI roda os testes sintéticos em Python 3.11 e 3.13 a cada push.
