@@ -1,0 +1,58 @@
+{
+  "base": {
+    "arquivos_comprovantes": 175,
+    "descartados": 951,
+    "linhas_total": 48,
+    "pagamentos": 147208,
+    "pagamentos_com_copias": 1841,
+    "pagamentos_sem_centro_custo": 32,
+    "pagamentos_sem_fornecedor": 1303,
+    "pedidos": 8000,
+    "pedidos_area_declarada_diverge": 0,
+    "pedidos_solicitante_fora_cadastro": 0,
+    "registros_base_limpa": 149049,
+    "registros_encontrados": 150000,
+    "registros_lidos": 149935,
+    "registros_recuperados_d1": 8,
+    "registros_xml_registro_a_registro": 4999
+  },
+  "fila_revisao": 507,
+  "fila_revisao_por_sinal": {
+    "approx_amount": 500,
+    "default_cost_center": 2,
+    "name_partial": 6,
+    "name_typo": 433,
+    "payee_differs": 1
+  },
+  "linhas_predicoes": 7800,
+  "linhas_predicoes_treino": 200,
+  "motivos_rebaixamento": {},
+  "pedidos": 8000,
+  "por_acao": {
+    "enviar": 4002,
+    "escalar": 2001,
+    "pedir_informacao": 1997
+  },
+  "por_acao_predicoes": {
+    "enviar": 3902,
+    "escalar": 1951,
+    "pedir_informacao": 1947
+  },
+  "por_motivo": {
+    "ask_full_name": 2,
+    "ask_multiple": 995,
+    "ask_only_supplier": 1000,
+    "escalate_area": 1000,
+    "escalate_not_found": 501,
+    "escalate_payroll": 200,
+    "escalate_unknown_supplier": 300,
+    "send_payroll": 300,
+    "send_second_via": 500,
+    "send_unique": 2701,
+    "send_weak_match": 501
+  },
+  "rebaixados_segunda_trava": 0,
+  "reserva_llm": {
+    "ligada": false
+  }
+}

@@ -37,10 +37,9 @@ uv run pytest                             # 373 testes (6 deles pulam sem a base
 Sem uv: `python -m venv .venv`, ative o ambiente, `pip install -e . pytest` e rode os mesmos comandos com `python -m receipt_agent ...` e `python -m pytest`.
 
 O `run` gera:
-- `outputs/predicoes.csv` e `outputs/predicoes_treino.csv` (no git);
+- `outputs/predicoes.csv`, `outputs/predicoes_treino.csv` e `outputs/run_summary.json` (no git; o `run_summary.json` só tem contagens: é a fonte das contagens da base e das decisões citadas aqui);
 - `docs/relatorio_qualidade.md` (no git; determinístico, a mesma base gera o mesmo arquivo);
-- `outputs/base_limpa/` e `outputs/fila_revisao.csv` (fora do git, porque carregam dados da base);
-- `outputs/run_summary.json` (fora do git; só contagens, recriado a cada `run`).
+- `outputs/base_limpa/` e `outputs/fila_revisao.csv` (fora do git, porque carregam dados da base).
 
 Opções: `run --base <pasta>` lê a base de outro lugar (o `evaluate` lê sempre `data/base_candidato/`); `run --llm-fallback` liga a reserva de extração pelo `claude -p` (precisa do Claude Code instalado e logado; desligada na entrega).
 

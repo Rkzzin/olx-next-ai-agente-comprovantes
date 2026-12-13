@@ -6,6 +6,7 @@
 outputs/*
 !outputs/predicoes.csv
 !outputs/predicoes_treino.csv
+!outputs/run_summary.json
 # Ambiente
 .venv/
 __pycache__/
