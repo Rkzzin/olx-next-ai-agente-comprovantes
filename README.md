@@ -61,18 +61,17 @@ Opções: `run --base <pasta>` lê a base de outro lugar (o `evaluate` lê sempr
 ## O que foi feito
 
 ```mermaid
-flowchart LR
+flowchart TD
     P["Pedido em texto livre<br/>planilha, Slack ou e-mail"] --> L["Lê o pedido<br/>fornecedor, data, valor"]
-    C["175 arquivos de comprovantes"] --> H["Limpeza e relatório<br/>de qualidade"]
+    C["175 arquivos de comprovantes"] --> H["Limpeza e relatório de qualidade"]
     L --> B["Busca o pagamento"]
     H --> B
-    B --> R{"6 regras da<br/>política, em código"}
-    R -->|"um pagamento e<br/>área com permissão"| T["Segunda trava<br/>confere permissão e<br/>dados bancários ocultos"]
+    B --> R{"6 regras da política, em código"}
+    R -->|"um pagamento e área com permissão"| T["Segunda trava<br/>confere permissão e dados bancários ocultos"]
+    R -->|"falta informação ou vários pagamentos"| I["Pedir informação<br/>1.997 por mês<br/>volta a quem pediu;<br/>a resposta entra como pedido novo"]
+    R -->|"sem permissão ou sem comprovante"| S["Escalar<br/>2.001 por mês<br/>analista do financeiro"]
     T --> E["Enviar<br/>3.495 por mês"]
-    T --> F["Enviar com sinal fraco<br/>analista aprova antes<br/>507 por mês"]
-    R -->|"falta informação ou<br/>vários pagamentos"| I["Pedir informação<br/>volta a quem pediu<br/>1.997 por mês"]
-    I -.->|"a resposta vira<br/>pedido novo"| P
-    R -->|"sem permissão ou<br/>sem comprovante"| S["Escalar<br/>analista do financeiro<br/>2.001 por mês"]
+    T --> F["Enviar com sinal fraco<br/>507 por mês<br/>analista aprova antes"]
     classDef enviar fill:#8ce563,stroke:#3f7d22,color:#111
     classDef pedir fill:#df7400,stroke:#9a5000,color:#fff
     classDef escalar fill:#64748b,stroke:#334155,color:#fff
