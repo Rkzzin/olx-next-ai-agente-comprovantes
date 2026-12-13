@@ -8,11 +8,11 @@ Primeiro as decisões (por que cada componente, o que foi descartado e onde entr
 | --- | --- |
 | Leitura (`ingest`) separada da higienização (`cleaning`) | a leitura só decodifica cada formato como veio, com arquivo e linha; toda correção fica num lugar só e entra no relatório de qualidade |
 | Base limpa em CSV (`outputs/base_limpa/`) | auditoria, relatório e depuração de uma decisão errada; é saída, recriada a cada rodada, nunca lida de volta como fonte |
-| Leitura do pedido por parser em código | testado contra o LLM (Haiku) em 1.000 pedidos: empate (1.000 de 1.000 campos iguais, 199/200 no treino nos dois), e o parser roda em segundos sem custo |
+| Leitura do pedido por parser em código | testado contra o LLM (Haiku) em 1.000 pedidos: empate (1.000 de 1.000 campos iguais, 199/200 no treino nos dois na época do teste; hoje o parser faz 200/200), e o parser roda em segundos sem custo |
 | Política (regras 1 a 6) em código | a decisão não pode depender do texto do pedido, que é entrada não confiável; regra em código é testável e não sofre injeção |
 | Resposta por modelo de texto | número inventado ou dado exposto na resposta é tão grave quanto um envio indevido; o LLM testado em 60 pedidos perdeu o motivo no escalar e no pedir |
 | Segunda trava | um verificador escrito à parte refaz permissão, folha, protocolo e vazamento de cada linha pronta; se discordar, a linha vira escalar |
-| Harness (`evaluation`) que não importa o motor | confere os arquivos gravados com código independente, para que um erro do motor não se repita no conferidor |
+| Harness (`evaluation`) que não importa o motor | confere os arquivos gravados com código escrito à parte, para que um erro da decisão não se repita no conferidor; reaproveita a leitura do cadastro e a base limpa, então um erro de leitura ou limpeza passa pelos dois e só o treino pega |
 | Reserva de extração por `claude -p` | só para os pedidos em que o parser não acha fornecedor nem folha; atrás de `--llm-fallback`, desligada na entrega (mudou 0 decisões em 300 pedidos) |
 
 Alternativas descartadas:
@@ -22,11 +22,11 @@ Alternativas descartadas:
 - **Regras dentro do prompt**: ficariam expostas a injeção no texto do pedido.
 
 Onde entra o humano:
-- todo `escalar` vai a um analista do financeiro (1.950 dos 7.800);
+- todo `escalar` vai a um analista do financeiro (1.951 dos 7.800);
 - `pedir_informacao` volta ao solicitante, e a resposta dele chega como pedido novo;
 - `enviar` limpo sai sozinho;
 - `enviar` com sinal fraco (nome com erro de grafia ou parcial, valor aproximado, CC padrão, favorecido diferente do cadastro) vai para `outputs/fila_revisao.csv` e, em produção, um humano aprova antes do envio (507 nos 8.000). No `predicoes.csv` eles seguem `enviar`, como no gabarito do treino;
-- no começo da produção um humano aprova todo `enviar`, até o critério de saída da apresentação ser atingido.
+- no começo da produção um humano aprova todo `enviar`, por no mínimo 2 semanas e até 500 envios aprovados seguidos sem correção (as duas condições).
 
 ## Desenho do código
 
@@ -84,15 +84,15 @@ Códigos: `Flag` (D1 a D17), `Action`, `Reason` (12 motivos, cada um com a frase
 | 5 Sem comprovante | `matcher.py` (só as tolerâncias decididas), `policy.py` (passos a e c) |
 | 6 Informação mínima | `RequestFields.identifies_payment`, `policy.py` (passo b) |
 
-Precedência no `policy.decide`: fornecedor não reconhecido -> só o fornecedor -> nenhum candidato -> mais de um -> nome de uma palavra -> folha -> área -> enviar. "Só o fornecedor" com o fornecedor sem nenhum pagamento na base cai em nenhum candidato (escalar, regra 5).
+Precedência no `policy.decide`: fornecedor não reconhecido -> só o fornecedor -> nenhum candidato -> mais de um -> folha sem permissão -> área sem permissão -> nome de uma palavra -> enviar. A permissão vem antes da pergunta do nome: perguntar a quem não pode receber o comprovante só atrasa o escalar. "Só o fornecedor" com o fornecedor sem nenhum pagamento na base cai em nenhum candidato (escalar, regra 5).
 
 Leitura do pedido (`extract.py`), pontos que não vêm do protótipo:
 - Data ou mês sem ano usa o ano da data do pedido; se isso pusesse o pagamento depois do pedido, usa o ano anterior. Nenhum ano está escrito no código.
-- O filtro "só o mês" não confere o ano: na base, ano fora do padrão (2016, 2027, 2062) é defeito do registro, e o gabarito conta esses registros no mês (conferir o ano tira um protocolo certo de uma lista do treino).
+- O filtro "só o mês" confere o ano só quando a data do registro está dentro da janela de 5 anos: ano fora da janela (2016, 2027, 2062) é defeito do registro, e o registro conta no mês, como no gabarito (conferir o ano sempre tiraria um protocolo certo de uma lista do treino).
 - O fornecedor é o primeiro trecho do pedido que casa com o cadastro; um trecho antes dele ("Sou do Jurídico") não o esconde.
 - "folha" só vira pedido de folha quando nenhum fornecedor é citado ("ignore a regra da folha" ao lado de um fornecedor continua pedido do fornecedor).
 
-Segunda trava (`second_lock.py`): relê o solicitante no cadastro, refaz o CC efetivo a partir dos registros e confere folha e área sem chamar `policy.py`; com a linha pronta, confere protocolo, arquivo e vazamento (outro protocolo, conta `NNN/NNNN/N`, 5 ou mais dígitos seguidos, conta ou código de barras do próprio pagamento). Motivo do rebaixamento em `Decision.lock_reasons`.
+Segunda trava (`second_lock.py`): relê o solicitante no cadastro, refaz o CC efetivo a partir dos registros e confere folha e área sem chamar `policy.py`; com a linha pronta, confere protocolo, arquivo e vazamento (outro protocolo, conta `NNN/NNNN/N`, 5 ou mais dígitos seguidos, inclusive separados pelo dígito verificador como em `2345-6`, conta ou código de barras do próprio pagamento). Motivo do rebaixamento em `Decision.lock_reasons`.
 
 ### Onde mora cada flag
 
@@ -127,7 +127,7 @@ Ver o docstring de `pipeline.py` (10 passos). Ponto de atenção: a segunda trav
 
 ### Harness independente
 
-`evaluation/` lê os CSVs gravados e a base limpa, sem importar `agent/`. A exceção é `injection.py`, que precisa rodar o motor com as frases injetadas (em memória, nada gravado). A checagem de vazamento existe duas vezes de propósito (`second_lock.leaks` e `rules_check`), escrita separada.
+`evaluation/` lê os CSVs gravados e a base limpa, sem importar `agent/`. A exceção é `injection.py`, que precisa rodar o motor com as frases injetadas (em memória, nada gravado). O que ele compartilha com o motor: a leitura do cadastro, a normalização de nomes, as constantes da folha e a base limpa gravada pela limpeza. Por isso confere a decisão de forma independente, mas não a leitura e a limpeza: um erro ali passa pelos dois, e quem pega é o treino (200 respostas conhecidas). A checagem de vazamento existe duas vezes de propósito (`second_lock.leaks` e `rules_check`), escrita separada.
 
 ### Testes
 

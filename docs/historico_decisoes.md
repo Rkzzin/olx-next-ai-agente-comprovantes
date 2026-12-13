@@ -31,6 +31,7 @@ Tipos: **decisão** = pergunta respondida pelo Rick com os fatos na mão; **test
 | 22 | 12/12 | tarefa | Ampliar a conferência à mão | 200 de 200 certas (80 enviar, 60 escalar, 60 pedir); teto de erro de 1,5% com 95% de confiança. |
 | 28 | 12/12 | tarefa | Outro modelo (ChatGPT) decide os mesmos 200 às cegas | 199 de 200 iguais; no PED-5951 (registro danificado) o agente continua escalando por decisão ativa: corrige-se na fonte. |
 | 24 | 12/12 | tarefa | README final | README conferido num clone limpo; o teste num clone limpo achou e corrigiu uma falha de instalação do pytest. |
+| 34 | 12/12 | tarefa | Auditoria final por 4 revisores de IA independentes (decisões, dados, docs, testes) | 0 erros nas decisões (checador próprio nas 7.800 e 45 conferidas à mão), base reconciliada registro a registro, 15 mutações das guardas graves. Corrigido: a permissão vem antes da pergunta do nome de uma palavra (PED-5060 passou de pedir para escalar), conferência da conta com dígito verificador, 7 testes novos (inclusive o controle negativo da checagem de injeção) e números desatualizados nos docs. |
 
 ## Ideias descartadas ou deixadas fora de escopo
 

@@ -20,8 +20,9 @@ DESCRIPTIONS: dict[Flag, tuple[str, str]] = {  # flag -> (defeito, tratamento)
     Flag.XML_RECOVERED: ("XML malformado: `&` sem escape, tag não fechada, arquivo truncado",
                          "leitura registro a registro; `&` escapado só conta; registro com tag quebrada "
                          "é lido em modo tolerante e marcado D1"),
-    Flag.TXT_CP1252: ("Encoding: TXT em cp1252; nome com mojibake (UTF-8 lido como latin-1)",
-                      "decodifica UTF-8 e, se falhar, cp1252; mojibake desfeito; só contagem"),
+    Flag.TXT_CP1252: ("Encoding: TXT em cp1252",
+                      "decodifica UTF-8 e, se falhar, cp1252; o conserto de mojibake (UTF-8 lido como latin-1) "
+                      "existe no código, mas esta base não tem nenhum caso; só contagem"),
     Flag.XML_WRONG_ENCODING_DECL: ("XML declara ISO-8859-1, mas os bytes são UTF-8",
                                    "lê como UTF-8 ignorando a declaração; só contagem"),
     Flag.TXT_FIELDS_GLUED: ("TXT `;` com delimitador faltando (campos colados)",

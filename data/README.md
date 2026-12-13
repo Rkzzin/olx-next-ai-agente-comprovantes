@@ -20,4 +20,4 @@ data/base_candidato/
   treino/respostas_treino.csv
 ```
 
-Outra pasta: `uv run python -m receipt_agent run --base <pasta>`.
+Outra pasta: `uv run python -m receipt_agent run --base <pasta>` (só o `run`; o `evaluate` lê sempre `data/base_candidato/`).
